@@ -667,6 +667,7 @@ function UnityRaytraceData(;do_save=true, redo=fname->false,append_tag=true, ray
                             end
                         end
                     end
+                    # note: gaps in timestamps care caused by missing eye data, i.e. blinks or gaze outside the screen
                     trial_times[i] = (timestamps[idx0:idx1] .- triggers[i,1])/1000.0 # convert to seconds
                     #trial_times[i] .+= Δt
 
@@ -678,7 +679,8 @@ function UnityRaytraceData(;do_save=true, redo=fname->false,append_tag=true, ray
                     # we need to match fixations to the actual time points
                     _fm = fill(false, idx1-idx0+1)
                     for j in 1:length(_fm)
-                        _idx = searchsortedlast(te, timestamps[idx0+j-1])
+                        # note: convert from ms to seconds, since te is in seconds
+                        _idx = searchsortedlast(te, (timestamps[idx0+j-1]-timestamps[idx0])/1000.0)
                         if 0 < _idx < length(te) 
                             _fm[j] = fm[_idx]
                         end
