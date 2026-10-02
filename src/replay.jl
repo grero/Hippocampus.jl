@@ -1420,7 +1420,7 @@ end
 
 function create_axis(obj::MazeReplayer, fig;kwargs...)
     axtype = get_axis_type(MazeReplayer)
-    ax = create_axis(axtype, fig;kwargs...)
+    ax = create_axis(axtype, fig;aspect=obj.camera_aspect,kwargs...)
 end
 
 function create_axis(obj::MazeModel, fig;kwargs...)
