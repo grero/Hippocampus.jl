@@ -398,8 +398,11 @@ function plot_poster_tuning!(ax, spa::TrialAlignedSpiketrain, rp::RippleData;tmi
     # set up boxplot
     xx = label[label.>0]
     yy = spike_count[label.>0]
-    boxplot!(ax, xx, yy, color=color[xx],show_notch=get(kwargs, :show_notch, false),
-                        show_outliers=get(kwargs, :show_outliers, true))
+    μ = estimate_per_poster_median(spike_count[label.>0], label[label.>0])
+    plot_boxes!(ax, μ;color=color)
+    # TODO: Use results from the GLM model to establish significance
+    #boxplot!(ax, xx, yy, color=color[xx],show_notch=get(kwargs, :show_notch, false),
+    #                    show_outliers=get(kwargs, :show_outliers, true))
 end
 
 function plot_raster_and_psth(args...;kwargs...)
