@@ -736,8 +736,12 @@ function get_session(qdata::UnityRaytraceData, edata::EyelinkData, idx::Integer)
     # find the continuos indices as well
     # the qdata time begins at the start of the trial trial
     # since the analog time is always relative to the first trial
-    aidx = triggers[1,1] .<= qdata.analogtime .< triggers[end,3]
-    triggers .-= triggers[1,1]
+    if length(triggers) > 0
+        aidx = triggers[1,1] .<= qdata.analogtime .< triggers[end,3]
+        triggers .-= triggers[1,1]
+    else
+        aidx = Int64[]
+    end
     analogtime = qdata.analogtime[aidx]
     directions = qdata.directions[aidx]
     positions = qdata.positions[:,aidx]
