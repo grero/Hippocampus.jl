@@ -524,15 +524,24 @@ end
 
 function UnityRaytraceData(;do_save=true, redo=fname->false,append_tag=true, raytrace_fname="unityfile_eyelink_new.csv", extradir::String="",fix_eyelink=false, apply_fix=false, kwargs...)
     fname = DPHT.filename(UnityRaytraceData)
+    do_compute = true 
     if !redo(fname) && isfile(fname)
         t1 = time()
         qdata = DPHT.load(UnityRaytraceData)
-        t2 = time()-t1
-        @debug "Time" t2
-        if !isfile(replace(fname, ".mat"=>".jld2"))
-            save_jld2(ut)
+        if typeof(qdata) <: JLD2.ReconstructedMutable
+            do_compute = true
+        else
+            t2 = time()-t1
+            @debug "Time" t2
+            if !isfile(replace(fname, ".mat"=>".jld2"))
+                save_jld2(ut)
+            end
+            do_compute = false
+            return qdata
         end
-    else
+    end
+    if do_compute
+        do_compute = false
         if DPHT.level() == "session" && !isfile(raytrace_fname)
             sidx = parse(Int64, filter(isdigit, DPHT.get_level_name("session")))
 
@@ -549,12 +558,21 @@ function UnityRaytraceData(;do_save=true, redo=fname->false,append_tag=true, ray
             if !redo(fname) && isfile(fname)
                 t1 = time()
                 qdata = DPHT.load(UnityRaytraceData)
-                t2 = time()-t1
-                @debug "Time" t2
-                if !isfile(replace(fname, ".mat"=>".jld2"))
-                    save_jld2(ut)
+                 if typeof(qdata) <: JLD2.ReconstructedMutable
+                    do_compute = true
+                 else
+                    t2 = time()-t1
+                    @debug "Time" t2
+                    if !isfile(replace(fname, ".mat"=>".jld2"))
+                        save_jld2(ut)
+                    end
+                    do_compute = false
+                    return qdata
                 end
             else
+                do_compute = true
+            end
+            if do_compute
                 edata = cd(DPHT.process_level("session")) do
                     EyelinkData()
                 end
