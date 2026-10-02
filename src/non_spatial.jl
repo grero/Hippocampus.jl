@@ -252,8 +252,10 @@ end
 function plot_raster!(ax, spa::TrialAlignedSpiketrain, rp::RippleData;tmin=-1.0, tmax=20.0, previous=false,future=false, markersize=5px, kwargs...)
     nt = numtrials(rp)
     posterid = rp.triggers[:,1] .- 10
+
     cue_period = spa.trigger_timestamps[:,2] .- spa.trigger_timestamps[:,1]
     trial_end = spa.trigger_timestamps[:,3] .- spa.trigger_timestamps[:,1]
+
     points = Tuple{Float64, Float64}[]
     color = to_colormap(:tab10)
     colors = typeof(color[1])[]
