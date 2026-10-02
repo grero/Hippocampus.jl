@@ -306,7 +306,15 @@ function plot_raster!(ax, spa::TrialAlignedSpiketrain, rp::RippleData;tmin=-1.0,
         trial_end = trial_end[sidx]
     end
     scatter!(ax, points,color=colors, markersize=get(kwargs, :markersize, 5px))
-    scatter!(ax, Point2f.([(cp, i) for (i,cp) in enumerate(cue_period)]),color=:black, marker='|')
+    _cp = mean(spa.trigger_timestamps[:,2] .- spa.trigger_timestamps[:,1])
+    if spa.alignto == 1
+        cp = [0.0;_cp]
+    else
+        # aligned to end of trial
+        cp = [0.0;_cp]
+    end
+    #scatter!(ax, Point2f.([(cp, i) for (i,cp) in enumerate(cue_period)]),color=:black, marker='|')
+    vlines!(ax, cp, linestyle=:dot, color=:black)
     #scatter!(ax, Point2f.([(trial_end[i], i) for i in findall(trial_end .<= tmax)]),color=:black, marker='|')
     if get(kwargs, :ylabelvisible, true)
         ax.ylabel = "Trialnr"
