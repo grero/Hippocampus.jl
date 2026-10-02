@@ -1515,25 +1515,29 @@ function plot_field_direction_tuning(mdt::MajorAxisDirectionTuning, rf_spatial::
     λ_reverse = get_rate_map(spml_reverse)
     cr_r = extrema(filter(isfinite, λ_reverse))
     cr = (minimum([cr0[1],cr_f[1], cr_r[1]]), maximum([cr0[2], cr_f[2], cr_r[2]]))
-
+    cluster_colors = [:red, :orange, :yellow, :salmon, :goldenrod1, :firebrick] 
     with_theme(_plot_theme) do
-        fig = Figure(size=(700,250))
+        fig = Figure(size=(750,250))
         lg1 = GridLayout(fig[1,1])
-        ax = plot_response_fields!(lg1, rf_spatial;_plot_theme=_plot_theme,colormap=:rain, show_colorbar=false, colorrange=cr)
+        ax = plot_response_fields!(lg1, rf_spatial;_plot_theme=_plot_theme,colormap=:rain, show_colorbar=false, show_points=false, show_boundaries=true, colorrange=cr)
         ax.title = "All trials"
         lg2 = GridLayout(fig[1,2])
-        ax2 = plot_response_fields!(lg2, rf_spatial,λ_forward, colormap=:rain, show_points=false, show_colorbar=false, colorrange=cr)
+        ax2 = plot_response_fields!(lg2, rf_spatial,λ_forward, colormap=:rain, show_points=false, show_boundaries=true, show_colorbar=false, colorrange=cr)
         ax2.title = "Forward"
         arrows2d!(ax2, cm, 2.5*Vec2(v[:,idx]), color=:black)
         lg3 = GridLayout(fig[1,3])
-        ax3 = plot_response_fields!(lg3, rf_spatial,λ_reverse, colormap=:rain, show_points=false, show_colorbar=false, colorrange=cr)
+        ax3 = plot_response_fields!(lg3, rf_spatial,λ_reverse, colormap=:rain, show_points=false, show_boundaries=true, show_colorbar=false, colorrange=cr)
         ax3.title = "Reverse"
-        arrows2d!(ax3, cm, -2.5*Vec2(v[:,idx]), color=:orange)
+        for _ax in [ax, ax2, ax3]
+            plot_pillars!(_ax)
+        end
+        arrows2d!(ax3, cm, -2.5*Vec2(v[:,idx]), color=:black)
         Colorbar(fig[1,4], colormap=:rain, colorrange=cr, label="Firing rate [Hz]")
         lg4 = GridLayout(fig[1,5])
         ax4 = Axis(lg4[1,1])
-        boxplot!(ax4, fill(1.0, length(q1)), q1-q2,color=:gray)
-        hlines!(ax4, mean(λf) - mean(λr), color=:black, linestyle=:dot)
+        boxplot!(ax4, fill(1.0, length(q1)), q1-q2,color=:gray, show_outliers=false)
+        #hlines!(ax4, mean(λf) - mean(λr), color=:black, linestyle=:dot)
+        scatter!(ax4, [1], [mean(λf) - mean(λr)], color=cluster_colors[idx], marker=:star5)
         ax4.bottomspinevisible = false
         ax4.xticklabelsvisible = false
         ax4.xticksvisible = false
