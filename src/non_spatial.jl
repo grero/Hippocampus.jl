@@ -100,7 +100,8 @@ function get_poster_cue_response(celldir::String;previous=false, future=0, align
     _posterid = rp.triggers[1,1] - 10
     for (j,i) in enumerate(i_start:i_end)
         # TODO: Separate into correct and timeout trials here
-        t0,t1 = rp.timestamps[i,1:2]
+        t1 = rp.timestamps[i,alignto]
+        t0 = t1 - tmin
         idx0 = searchsortedlast(spiketimes, t0)
         idx1 = searchsortedlast(spiketimes, t1)
         nspikes[j] = idx1-idx0
