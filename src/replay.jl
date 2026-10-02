@@ -688,10 +688,11 @@ function UnityRaytraceData(;do_save=true, redo=fname->false,append_tag=true, ray
                     fixating[i] = _fm
                 end
                 qdata = UnityRaytraceData(timestamps, position, direction,triggers, trial_rawfixations, trial_fixations, trial_position, trial_head_direction, trial_times, trial_fixated_object, fixating, raytrace_fname)
-            end
-            if do_save
-                save_jld2(qdata;append_tag=append_tag)
-                #DPHT.save(ut;append_tag=append_tag)
+                if do_save
+                    save_jld2(qdata;append_tag=append_tag)
+                    #DPHT.save(ut;append_tag=append_tag)
+                end
+                return qdata
             end
         end
     end
