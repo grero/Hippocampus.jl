@@ -249,7 +249,7 @@ function is_poster_selective!(X::Vector{Bool}, celldirs::Vector{String};kwargs..
     X
 end
 
-function plot_raster!(ax, spa::TrialAlignedSpiketrain, rp::RippleData;tmax=20.0, previous=false,future=false, markersize=5px, kwargs...)
+function plot_raster!(ax, spa::TrialAlignedSpiketrain, rp::RippleData;tmin=-1.0, tmax=20.0, previous=false,future=false, markersize=5px, kwargs...)
     nt = numtrials(rp)
     posterid = rp.triggers[:,1] .- 10
     cue_period = spa.trigger_timestamps[:,2] .- spa.trigger_timestamps[:,1]
@@ -276,23 +276,21 @@ function plot_raster!(ax, spa::TrialAlignedSpiketrain, rp::RippleData;tmax=20.0,
     for (i,sp) in enumerate(spa.spiketimes)
         #only use correct trials
         if 3 .<= rp.triggers[i,3]/10 .< 4
-            if trial_end[i] <= tmax
-                for _sp in sp
-                    if _sp <= tmax
-                        if previous
-                            if i > 1
-                                push!(points, (_sp, vidx[i-1]))
-                                push!(colors, color[posterid[i-1]])
-                            end
-                        elseif future
-                            if i < nt
-                                push!(points, (_sp, vidx[i]))
-                                push!(colors, color[posterid[i+1]])
-                            end
-                        else
-                            push!(points, (_sp, vidx[i]))
-                            push!(colors, color[posterid[i]])
+            for _sp in sp
+                if tmin .<_sp <= tmax
+                    if previous
+                        if i > 1
+                            push!(points, (_sp, vidx[i-1]))
+                            push!(colors, color[posterid[i-1]])
                         end
+                    elseif future
+                        if i < nt
+                            push!(points, (_sp, vidx[i]))
+                            push!(colors, color[posterid[i+1]])
+                        end
+                    else
+                        push!(points, (_sp, vidx[i]))
+                        push!(colors, color[posterid[i]])
                     end
                 end
             end
