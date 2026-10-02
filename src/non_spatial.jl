@@ -125,7 +125,106 @@ function compute_poster_selectivity(celldir::String;kwargs...)
     vv0,vv = compute_poster_selectivity(nspikes[cidx],posterid[cidx];kwargs...)
 end
 
+function estimate_per_poster_median(celldir::String;nruns=1000, kwargs...)
+    nspikes, posterid,outcome = get_poster_cue_response(celldir;kwargs...)
+    cidx = outcome.==3
+    estimate_per_poster_median(nspikes[cidx], posterid[cidx])
+end
+
+function estimate_per_poster_median(nspikes, posterid;nruns=1000, kwargs...)
+    y = permutedims(indicatormat(posterid))
+    μ = zeros(size(y,2),nruns)
+    for r in 1:nruns
+        tidx = rand(1:length(nspikes), round(Int64, 0.8*length(nspikes)))
+        sort!(tidx)
+        model = glm(y[tidx,:], nspikes[tidx], Poisson())
+        μ[:,r] .= exp.(model.pp.beta0)
+    end
+    μ
+end
+
+function plot_boxes!(ax, μ::Matrix{T};lower=5, upper=95,show_bracket=false,indicate_significance=true, kwargs...) where T <: Real
+    pc = [percentile(μ[i,:], [lower,50, upper]) for i in 1:6]
+ 
+    _colors = get(kwargs, :color, nothing)
+    for i in 1:length(pc)
+        rr = Rect(i-0.4, pc[i][1], 0.8, pc[i][3]-pc[i][1])
+        if any(widths(rr).==0)
+            error("zero width rectangle")
+        end
+        # FIXME: Grab the color
+        if _colors === nothing
+            _color = Cycled(i)
+        else
+            _color = _colors[i]
+        end
+        poly!(ax, rr;color=_color)
+        linesegments!(ax, [(Point2f(i-0.4, pc[i][2]),Point2f(i+0.4, pc[i][2]))],color=:black)
+    end
+    if indicate_significance
+        D = zeros(length(pc), length(pc))
+        for i in 1:length(pc)
+            for j in 1:length(pc)
+                if pc[i][3] < pc[j][1]
+                    D[j,i] = -1.0
+                elseif pc[i][1] > pc[j][3]
+                    D[j,i] = 1.0
+                end
+            end
+        end
+        # TODO: Connect with bracket
+        idx = findall(D .!= 0)
+        if show_bracket
+
+            offset = 0
+            mindist = 0.5
+            # TODO: Make sure that the lines do not overlap
+            x1 = zeros(length(idx))
+            x2 = zeros(length(idx))
+            y = zeros(length(idx))
+            for (k,ii) in enumerate(idx)
+                x1[k]= ii.I[1]
+                y1 = pc[ii.I[1]][3]
+                x2[k] = ii.I[2]
+                y2 = pc[ii.I[2]][3]
+                y[k] = max(y1,y2)
+            end
+            dy = y .- permutedims(y)
+            for i in 1:length(y)
+                sm = sort(dy[:,i])
+                if abs(sm[1]) < mindist
+                    @show mean(sm)
+                    y[i] += 0.1*mean(sm)
+                end
+                dy .= y .- permutedims(y)
+            end
+
+            for (_x1, _x2, _y) in zip(x1,x2,y)
+                bracket!(ax, _x1, _y, _x2, _y, text="*", style=:square)
+            end
+        else
+            # just show an asterisk for the boxes that are significantly different from at least one other box
+            idx = findall(dropdims(any(D .!== 0.0,dims=2),dims=2))
+            ymax = maximum([_pc[3] for _pc in pc])
+            Δy = 0.17*ymax
+            for _ii in idx
+                text!(ax, _ii, pc[_ii][1], text="*", align=(:center, :bottom), fontsize=30)
+                #this is super hacky; place an invisible marker so that limits will work
+                #scatter!(ax, Point2f(_ii, pc[_ii][3]), color=:white, alpha=0.0, markersize=Δy,markerspace=:data)
+            end
+        end
+    end
+    ax.xticks =([1:6;], string.(1:6))
+    ax
+end
+
+function plot_boxes!(ax, celldir::String;kwargs...)
+    μ = estimate_per_poster_median(celldir;kwargs...)
+    plot_boxes!(ax, μ)
+end
+
 function compute_poster_selectivity(nspikes::Vector{Int64}, posterid::Vector{Int64};nshuffles=100,kwargs...)
+    # TODO: Find the distributions of medians by bootstrapping
     y = indicatormat(posterid)
     model = glm(permutedims(y), nspikes, Poisson())
     vv0 = aic(model)
