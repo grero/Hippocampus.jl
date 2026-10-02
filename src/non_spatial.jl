@@ -528,8 +528,8 @@ function plot_raster_and_psth!(lg::GridLayout, celldir::String;kwargs...)
             RippleData()
         end
         spa1 = TrialAlignedSpiketrain(;alignto=1,Δt1=1.0)
-        spa2 = TrialAlignedSpiketrain(;alignto=3)
-    spa1, spa2, rp
+        spa2 = TrialAlignedSpiketrain(;alignto=3, Δt1=1.0)
+        spa1, spa2, rp
     end
     plot_raster_and_psth!(lg, spa1, spa2, rp;kwargs...)
 end
