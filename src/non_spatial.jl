@@ -417,7 +417,7 @@ end
 function plot_raster_and_psth!(lg::GridLayout, spa::TrialAlignedSpiketrain, rp::RippleData;show_psth=true, kwargs...)
     ax1 = Axis(lg[1,1])
     plot_raster!(ax1, spa, rp;kwargs...)
-    ax2 = Axis(lg[2,1])
+    ax2 = Axis(lg[2,1], yticks=WilkinsonTicks(3))
     if show_psth
         plot_psth!(ax2, spa, rp;kwargs...)
         linkxaxes!(ax1, ax2)
