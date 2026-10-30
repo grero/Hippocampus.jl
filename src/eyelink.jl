@@ -130,6 +130,60 @@ function EyelinkData(;do_save=true,redo=false,kwargs...)
 end
 
 """
+    patch_eyelink_data(edata::EyelinkData, rp::RippleData)
+
+Use the supplied Ripple file to patch up the eyelink data 
+"""
+function patch_eyelink_data(edata::EyelinkData, rp::RippleData)
+    nt_edata = numtrials(edata)
+    nt_rp = numtrials(rp)
+    new_triggers = Matrix{Union{Missing, Int64}}(undef, size(rp.triggers)...)
+    new_timestamps = Matrix{Union{Missing, UInt64}}(undef, size(rp.triggers)...)
+    j = 1
+    for i in 1:nt_rp
+        rtriggers = rp.triggers[i,:]
+        etriggers = edata.triggers[j,:]
+        midx = ismissing.(etriggers)
+        if any(midx)
+            gidx = findall((!).(midx))
+            _midx = first(findall(midx))
+            # make sure the non-missing trigers are the same
+            if etriggers[gidx] == rtriggers[gidx]
+                if _midx > 1
+                    Δt = rp.timestamps[i,_midx] - rp.timestamps[i,_midx-1]
+                    new_trigger = edata.timestamps[j,_midx-1] + round(UInt64, Δt*1000)
+                else
+                    Δt = rp.timestamps[i,_midx+1] - rp.timestamps[i,_midx]
+                    new_trigger = edata.timestamps[j,_midx+1] - round(UInt64, Δt*1000)
+                end
+                new_timestamps[i,:] .= edata.timestamps[j,:]
+                new_triggers[i,:] .= edata.triggers[j,:]
+                new_timestamps[i,_midx] = new_trigger
+                new_triggers[i,_midx] = rtriggers[_midx]
+            else
+                @show etriggers rtriggers i j
+                error("Mismatched triggers. Unable to repairt")
+            end
+            j += 1
+        else
+                #if (edata.triggers[j-1] == rp.triggers[i-1,:])&&(etriggers != rtriggers)
+            if (etriggers == rtriggers)
+                # a trial is missing; fill in with missing values
+                # alread missing; just continue
+                # just copy over
+                new_timestamps[i,:] .= edata.timestamps[j,:]
+                new_triggers[i,:] .= edata.triggers[j,:]
+                j += 1
+            end
+        end
+    end
+    EyelinkData(new_triggers, edata.session_start, new_timestamps, edata.analogtime, 
+                edata.gazex, edata.gazey, edata.fixation_start, edata.fixation_end,
+                edata.saccade_start_time, edata.saccade_end_time, edata.saccade_start_pos,
+                edata.saccade_end_pos, edata.header)
+end
+
+"""
     get_markers(messages::Vector{Eyelink.Event})
 
 Extract trial markers from Eyelink message events.
