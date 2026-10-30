@@ -110,8 +110,10 @@ function EyelinkData(;do_save=true,redo=false,kwargs...)
         end
         edata = get_session(edata, sidx;kwargs...)
     else
-         if !redo && isfile(outfile)
-            return DPHT.load(EyelinkData, outfile)
+         if !redo
+            if  isfile(outfile)
+                return DPHT.load(EyelinkData, outfile)
+            end
         end
 
         # create the object
