@@ -71,7 +71,8 @@ function model_place_field(udata::Union{UnityData,UnityRaytraceData}, rpdata::Ri
     tw = 0.5
     qt = 1.0
     qt_sigmoid = 1.0
-    @showprogress for i in 1:nt
+    prog = Progress(nt)
+    for i in 1:nt
         if isa(udata, UnityData)
             t,mposx,mposy = get_trial(udata, i;trial_start=2)
         else
@@ -146,6 +147,7 @@ function model_place_field(udata::Union{UnityData,UnityRaytraceData}, rpdata::Ri
                 qt_sigmoid = sigmoid(_t, sigmoid_params[1], sigmoid_params[2])
             end
         end
+        next!(prog, showvalues=[(:λpeak, λpeak)])
     end
     spikes
 end
