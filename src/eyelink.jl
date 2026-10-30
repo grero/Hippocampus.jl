@@ -97,6 +97,9 @@ end
 function EyelinkData(;do_save=true,redo=false,kwargs...)
     outfile = DPHT.filename(EyelinkData)
    
+    if !redo && isfile("eyelink_patched.jld2")
+        return load_jld2(EyelinkData, "eyelink_patched.jld2")
+    end
     # TODO: Check whether we are in a session direction
     if DPHT.level() == "session"
         #figure out which session we are in
