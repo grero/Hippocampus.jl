@@ -92,6 +92,7 @@ function model_place_field(udata::Union{UnityData,UnityRaytraceData}, rpdata::Ri
         spl = ParametricSpline(t[idx], pos[:,idx])
 
         Δt = t[2]-t[1]
+        λpeak = 0.0
         for (jk,(t0,posx,posy)) in enumerate(zip(t,mposx, mposy))
             λ = pdf(G, [posx,posy]) # firing rate based on place field
             # What do we do if there is no movement
