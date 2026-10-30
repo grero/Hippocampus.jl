@@ -50,7 +50,7 @@ sigmoid(x, x0, a) = 1.0/(1+exp(a*(x-x0)))
 """
 Simulate a simple place field neuron using behavioural data in `udata`
 """
-function model_place_field(udata::Union{UnityData,UnityRaytraceData}, rpdata::RippleData;λmin=0.1, λmax=3.0,dt=0.01,σ1=1.0,σ2=σ1, μ=[3.5,1.2],ρ=1.0, fd=0.0, temporal_factor=0.0, sigmoid_params=(Inf,1.0), view_field::Union{ViewField,Nothing}=nothing, rng=Random.default_rng())
+function model_place_field(udata::Union{UnityData,UnityRaytraceData}, rpdata::RippleData;λmin=0.1, λmax=3.0,dt=0.01,σ1=1.0,σ2=σ1, μ=[3.5,1.2],ρ=0.0, fd=0.0, temporal_factor=0.0, sigmoid_params=(Inf,1.0), view_field::Union{ViewField,Nothing}=nothing, mixture_type=:conjunction, rng=Random.default_rng())
     Σ = [σ1^2 ρ*σ1*σ2;ρ*σ1*σ2 σ2^2]
     G = MvNormal(μ, Σ)
     G0 = pdf(G, μ)
@@ -62,6 +62,11 @@ function model_place_field(udata::Union{UnityData,UnityRaytraceData}, rpdata::Ri
     spikes = Float64[]
     q = -log(rand(rng))
     r = 0.0
+    if mixture_type == :independent
+        # create a separate process for view
+        qv = -log(rand(rng))
+        rv = 0.0
+    end
     fd = min(1.0, max(0.0, fd))
     tw = 0.5
     qt = 1.0
@@ -105,9 +110,21 @@ function model_place_field(udata::Union{UnityData,UnityRaytraceData}, rpdata::Ri
             if !isnothing(view_field)
                 tv = view_field(gaze[:,jk]) 
             else
-                tv = 1.0
+                if mixture_type == :conjunction
+                    tv = 1.0
+                else
+                    tv = 0.0
+                end
             end
-            λ = tv*qt_sigmoid*qt*f*λmax*λ/G0 + λmin
+            if mixture_type == :conjunction
+                λ = tv*qt_sigmoid*qt*f*λmax*λ/G0 + λmin
+            elseif mixture_type == :independent
+                λ = qt_sigmoid*qt*f*λmax*λ/G0 + λmin/2
+                λv = qt_sigmoid*qt*f*λmax*tv + λmin/2
+                λpeak = max(λpeak, max(λ, λv))
+            else
+                λ = 0.5*qt_sigmoid*qt*f*λmax*(λ/G0+tv) + λmin
+            end
             _t = t0
             while _t < t0+Δt
                 r += λ*dt
@@ -115,6 +132,14 @@ function model_place_field(udata::Union{UnityData,UnityRaytraceData}, rpdata::Ri
                     push!(spikes, _t)
                     r = 0.0
                     q = -log(rand(rng))
+                end
+                if mixture_type == :independent
+                    rv += λv*dt
+                    if rv >= qv
+                        push!(spikes, _t)
+                        rv = 0.0
+                        qv = -log(rand(rng))
+                    end
                 end
                 _t += dt
                 qt += temporal_factor*qt*dt
