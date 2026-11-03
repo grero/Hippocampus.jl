@@ -1082,6 +1082,14 @@ function laplace_smoothing(X::Matrix{T}, Ls::AbstractMatrix{T}, α::Real;niter=1
     Xs
 end
 
+function is_connected(p1::NTuple{2,T}, p2::NTuple{2,T}, n1::Integer, n2::Integer) where T <: Integer 
+    _isconnected = norm(p1.-p2) <= 1
+    # handle edge cases
+    _isconnected = _isconnected || (p1[1] == 1 && p2[1] == n1 && p1[2]==p2[2]) || (p1[2]==1 && p2[2]==n2 && p1[1]==p2[1]) 
+    _isconnected = _isconnected || (p2[1] == 1 && p1[1] == n1 && p2[2]==p1[2]) || (p2[2]==1 && p1[2]==n2 && p2[1]==p1[1])  
+    _isconnected
+end
+
 function laplace_smoothing(X::Vector{<:Real},args...;kwargs...)
     laplace_smoothing(reshape(X,1,length(X)), args...;kwargs...)
 end
