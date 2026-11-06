@@ -1240,7 +1240,11 @@ function plotmesh!(lscene, unfolded_maze::UnfoldedMaze;hide_ceiling=false,indica
     end
     use_color = Dict{Symbol,Observable{Any}}()
     for k in keys(unfolded_maze.parts)
-        use_color[k] = Observable(get_maze_color(k))
+        if use_base_colors
+            use_color[k] = Observable(get_maze_color(k))
+        else
+            use_color[k] = :lightgray
+        end
     end
     cr = Observable{Union{Nothing, Symbol, Tuple{Float64, Float64}}}(nothing)
     nanidx = nothing
@@ -1315,11 +1319,20 @@ function plotmesh!(lscene, unfolded_maze::UnfoldedMaze;hide_ceiling=false,indica
             elseif ceiling_offset != 0
                 v = Translate(0.0, 0.0, ceiling_offset)(v)
             end
+            # the walls move with the floor
+        elseif k in [:floor, :east, :west, :north, :south]
+            if floor_offset != 0
+                v = Translate(0.0, 0.0, floor_offset)(v)
+            end
         end
         if use_base_colors
-            @show use_color[k] use_alpha[k]
+            @debug use_color[k] use_alpha[k]
         end
         pl = viz!(lscene, v;color=use_color[k],alpha=use_alpha[k], colorrange=cr, kwargs...)
+        if show_boundaries
+            bb = find_boundary(v)
+            viz!(lscene, bb; color=:black)
+        end
     end
     if indicate_north
         arrows2d!(lscene, Point3f(0.0, 12.5, 1.0), Vec3f(0.0, 5.0, 0.0), color=:red, overdraw=true)
