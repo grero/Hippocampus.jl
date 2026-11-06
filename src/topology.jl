@@ -1203,32 +1203,36 @@ function plotmesh!(lscene, unfolded_maze::UnfoldedMaze;hide_ceiling=false,indica
     end
     cr = Observable{Union{Nothing, Symbol, Tuple{Float64, Float64}}}(nothing)
     nanidx = nothing
-    on(tcolor) do _tcolor
-        if isa(_tcolor, AbstractArray{<:Any})
-            # first filter out nans
-            # need to separate into floor, middle, and ceiling
-            nanidx = isnan.(_tcolor)
-            qcolor = zero(_tcolor)
-            qcolor .= _tcolor
-            qcolor[nanidx] .= zero(eltype(qcolor))
-            if eltype(_tcolor) <: Real
-                cr[] = extrema(qcolor[nanidx.==false])
+    if !use_base_colors
+        on(tcolor) do _tcolor
+            if isa(_tcolor, AbstractArray{<:Any})
+                # first filter out nans
+                # need to separate into floor, middle, and ceiling
+                nanidx = isnan.(_tcolor)
+                qcolor = zero(_tcolor)
+                qcolor .= _tcolor
+                qcolor[nanidx] .= zero(eltype(qcolor))
+                if eltype(_tcolor) <: Real
+                    cr[] = extrema(qcolor[nanidx.==false])
+                else
+                    cr[] = (1.0, 1.0) 
+                end
+                for (k,v) in unfolded_maze.parts
+                    use_color[k][] = qcolor[v.inds]
+                end
             else
-                cr[] = (1.0, 1.0) 
+                nanidx = nothing
+                for (k,v) in unfolded_maze.parts
+                    use_color[k][] = _tcolor
+                end
+                cr[] = _tcolor 
             end
-            for (k,v) in unfolded_maze.parts
-                use_color[k][] = qcolor[v.inds]
-            end
-        else
-            nanidx = nothing
-            for (k,v) in unfolded_maze.parts
-                use_color[k][] = _tcolor
-            end
-            cr[] = _tcolor 
         end
+        kwargs = filter(k->k[1]!=:color, kwargs)
+        notify(tcolor)
+    else
+        cr = (1,1)
     end
-    kwargs = filter(k->k[1]!=:color, kwargs)
-    notify(tcolor)
     #talpha = get(kwargs, :alpha, fill(1.0, length(tcolor[])))
     talpha = get(kwargs, :alpha, nothing)
     if talpha === nothing
