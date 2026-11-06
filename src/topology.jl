@@ -103,16 +103,19 @@ end
 function unfold_pillar(mm::Domain, pillarwallidx::Integer, s=1.0)
     grouped_bins = Hippocampus.group_bins(mm)
     w = getwall(mm, grouped_bins.pillar_idx[pillarwallidx])
+    n = grouped_bins.pillar_normal[pillarwallidx]
+    unfold_pillar(w, n, s)
+end
+
+function unfold_pillar(w, n::Union{Meshes.Vec, Vec{3, <:Real}}, s=1.0)
     bb = Meshes.boundingbox(w)  
     μ = centroid(bb)
     # get the height; basically just the z-coordinate
     h = s*bb.max.coords.z  
-    n = grouped_bins.pillar_normal[pillarwallidx]
-    aa = Meshes.to(μ)'*n
     # translate to origin before rotating
     trans_vector_1 = -Meshes.to(μ)
     # translate back, minus the z-axis
-    trans_vector_2 = Meshes.to(μ) - (Meshes.to(μ)'*Vec(0,0,1))*Vec(0,0,1) + 0.5*s*h*n
+    trans_vector_2 = Meshes.to(μ) - (Meshes.to(μ)'*Vec(0,0,1))*Vec(0,0,1) + 0.5*s*h*n + h*Vec(0,0,1)
     ss = Scale(1.0, 1.0, s)
     tr1 = Meshes.Translate(trans_vector_1...)
     tr2 = Meshes.Translate(trans_vector_2...)
