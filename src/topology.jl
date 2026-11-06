@@ -1231,7 +1231,7 @@ function plotpoints!(lscene, pidx::AbstractVector{<:Integer}, mm::UnfoldedMaze;k
     viz!(lscene, mqs;kwargs...)
 end
 
-function plotmesh!(lscene, unfolded_maze::UnfoldedMaze;hide_ceiling=false,indicate_north=false, ceiling_offset=0.0, floor_offset=0.0, kwargs...)
+function plotmesh!(lscene, unfolded_maze::UnfoldedMaze;hide_ceiling=false,indicate_north=false, ceiling_offset=0.0, floor_offset=0.0, use_base_colors=false, show_boundaries=false, kwargs...)
     tqcolor = get(kwargs, :color,:lightgray) 
     if !isa(tqcolor,Observable)
         tcolor = Observable(tqcolor)
