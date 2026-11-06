@@ -149,7 +149,7 @@ function findin(pidx::Int, mm::UnfoldedMaze)
     k0, idx
 end
 
-function unfold_maze(mm::SimpleMesh)
+function unfold_maze(mm::SimpleMesh;unfold_pillars=false)
     walls = Dict{Symbol, Meshes.SubMesh}()
     wallidx = Int64[]
     for w in [:east, :north, :west, :south]
@@ -162,12 +162,21 @@ function unfold_maze(mm::SimpleMesh)
     ceiling = get_ceiling(mm) 
     walls[:ceiling] = ceiling
     pillar_idx = Int64[]
-    for k in 1:4
-        p1 = reduce(vcat, grouped_bins.pillar_idx[((k-1)*4+1):(k*4)])
-        append!(pillar_idx, p1)
-        _parts = Meshes.partition(mm, IndexPredicatePartition((i,j)->all(in(p1).([i,j]))))
-        ii = argmax(length.(_parts))
-        walls[Symbol("pillar$k")] = _parts[ii]
+    if unfold_pillars
+        for k in 1:16
+            i = round(Int64, floor((k-1)/4))+1
+            qq = unfold_pillar(mm, k, 0.7)
+            j = k - (i-1)*4
+            walls[Symbol("pillar_$(i)_$(j)")] = qq
+        end
+    else
+        for k in 1:4
+            p1 = reduce(vcat, grouped_bins.pillar_idx[((k-1)*4+1):(k*4)])
+            append!(pillar_idx, p1)
+            _parts = Meshes.partition(mm, IndexPredicatePartition((i,j)->all(in(p1).([i,j]))))
+            ii = argmax(length.(_parts))
+            walls[Symbol("pillar$k")] = _parts[ii]
+        end
     end
     # floor
     p1 = grouped_bins.floor_idx
