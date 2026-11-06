@@ -1518,7 +1518,7 @@ function plot_response_field_with_sic!(lg, celldir::String, ::Type{T}) where T <
     rowsize!(lg12, 1, Relative(0.8))
 end
 
-function plot_field_summary(::Type{T}, celldirs::Vector{String},example_idx::Vector{Int64};_plot_theme=theme_minimal, plot_kwargs...) where T<:Hippocampus.AbstractResponseFields
+function plot_field_summary(::Type{T}, celldirs::Vector{String},example_idx::Vector{Int64};figsize=(900, 800), _plot_theme=theme_minimal, plot_kwargs...) where T<:Hippocampus.AbstractResponseFields
     kwargs = (min_speed=1.0, trial_start=2, min_place_obs=5, min_place_duration=0.05, min_view_obs=5, min_view_duration=0.02, pv_threshold=0.001)
     mm = Hippocampus.get_mesh(T,(p=3,g=2))
     #m_floor = Shadow("xy")(Hippocampus.floor_topology3(;nrefinements=3))
@@ -1528,13 +1528,22 @@ function plot_field_summary(::Type{T}, celldirs::Vector{String},example_idx::Vec
         niter = 50
     end
     with_theme(_plot_theme()) do
-        fig = Figure(size=(900,800))
+        # something weird is going on with GLMakie here; it seems like it will limit the size based on what can actually be displayed
+        if T <: Hippocampus.GazeResponseFieldsAll
+            hmax = 857
+            width = (figsize[1]/figsize[2])*hmax
+            fig = Figure(size=(width, hmax))
+        else
+            fig = Figure(size=figsize)
+        end
         # Example of a cell with place activity
         lgm = GridLayout(fig[1,1])
         Label(lgm[1,1,TopLeft()], "A")
         lscenes = Any[]
         for (ii,jj) in enumerate(example_idx)
-            lg1 = GridLayout(lgm[1,ii])
+            rr = round(Int64, floor((ii-1)/3)) + 1
+            cc = ii - (rr-1)*3
+            lg1 = GridLayout(lgm[rr,cc])
             sic,rfs = cd(celldirs[jj]) do
                 sic = Hippocampus.compute_skaggs_sic(Hippocampus.get_sic_type(T), 10_000;load_only=true, smooth=true, smoothing_method=:laplace, α=0.1, niter=25,kwargs...)
                 rfs = Hippocampus.get_response_fields(T, 1_000;smooth=true, smoothing_method=:laplace, α=0.1, niter=niter,pv_threshold=0.001,kwargs...) 
@@ -1573,7 +1582,8 @@ function plot_field_summary(::Type{T}, celldirs::Vector{String},example_idx::Vec
         # summary showing total number of fields and coverage
         lg3 = GridLayout(fig[2,1]) 
         Hippocampus.plot_n_fields!(lg3, T,celldirs;labels=["C","D","E","F"], pv_threshold=0.001, smooth=true, smoothing_method=:laplace, α=0.1,niter=niter,colormap=:jet,floor_offset=-20, plot_kwargs...)
-        rowsize!(fig.layout, 1, Relative(0.6))
+        nrows = round(Int64, floor((length(example_idx)-1)/3))+1
+        rowsize!(fig.layout, 1, Relative(nrows/(nrows+0.7)))
         fig
     end
 end
