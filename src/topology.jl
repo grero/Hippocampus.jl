@@ -117,14 +117,22 @@ function unfold_maze(mm::SimpleMesh)
         walls[w] = ww
     end
     # separate out the rest
+    grouped_bins = group_bins(mm)
     ceiling = get_ceiling(mm) 
     walls[:ceiling] = ceiling
-    idx_rest = setdiff(1:nelements(mm), [wallidx;ceiling.inds])
-    # TODO: Separate out ceiling if we want to hide it
-    ppred(i,j) = all(in(idx_rest).([i,j]))
-    parts = Meshes.partition(mm, IndexPredicatePartition(ppred))
-    ii = argmax(length.(parts))
-    walls[:rest] = parts[ii]
+    pillar_idx = Int64[]
+    for k in 1:4
+        p1 = reduce(vcat, grouped_bins.pillar_idx[((k-1)*4+1):(k*4)])
+        append!(pillar_idx, p1)
+        _parts = Meshes.partition(mm, IndexPredicatePartition((i,j)->all(in(p1).([i,j]))))
+        ii = argmax(length.(_parts))
+        walls[Symbol("pillar$k")] = _parts[ii]
+    end
+    # floor
+    p1 = grouped_bins.floor_idx
+    _parts = Meshes.partition(mm, IndexPredicatePartition((i,j)->all(in(p1).([i,j]))))
+    ii = argmax(length.(_parts))
+    walls[:floor] = _parts[ii]
     UnfoldedMaze(walls)
 end
 
