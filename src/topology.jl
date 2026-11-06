@@ -1199,7 +1199,7 @@ function plotmesh!(lscene, unfolded_maze::UnfoldedMaze;hide_ceiling=false,indica
     end
     use_color = Dict{Symbol,Observable{Any}}()
     for k in keys(unfolded_maze.parts)
-        use_color[k] = Observable(:lightgray)
+        use_color[k] = Observable(get_maze_color(k))
     end
     cr = Observable{Union{Nothing, Symbol, Tuple{Float64, Float64}}}(nothing)
     nanidx = nothing
