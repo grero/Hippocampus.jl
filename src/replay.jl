@@ -3154,7 +3154,7 @@ function get_view_occupancy(sessions::Vector{String};kwargs...)
     nrefinements = get(kwargs, :nrefinements, (p=3,g=2))
     mm = repair_mesh(Hippocampus.get_maze_mesh(;nrefinements=nrefinements.g))
     X = zeros(nelements(mm))
-    for session in sessions
+    @showprogress desc="Gathering view occupancy..." for session in sessions
         jocc = cd(session) do
             JointOccupancy(;kwargs...)
         end
