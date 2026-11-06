@@ -1572,11 +1572,11 @@ function map_from_matlab(pillar_height=2.5f0)
     [floor_points;ceiling_points;wall_points;pillar_points...], allidx
 end
 
-function find_boundary(mm::SimpleMesh, idx::Vector{<:Integer})
+function find_boundary(mm::Domain, idx::Vector{<:Integer})
     find_boundary(mm[idx])
 end
 
-function find_boundary(m::Union{Vector{<:Quadrangle},SimpleMesh})
+function find_boundary(m::Union{Vector{<:Quadrangle},Domain})
     edges = Dict{NTuple{2,Meshes.Point},Int64}()
     for q in m
         b = boundary(q)
