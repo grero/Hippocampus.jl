@@ -1016,7 +1016,7 @@ function plot_n_fields!(lg, ::Type{T}, celldirs::Vector{String};labels=["A","B",
         kde_pp = betakde(yy_pp;lower=0.0, upper=maximum(yy_pp))
         yy_np = [Float64(peak_firing_rate[k]) for k in non_place_cells]
         kde_np = betakde(yy_np;lower=0.0, upper=maximum(yy_np))
-        xx_pp = range(minimum(yy_pp), stop=1.1*maximum(yy_pp), length=30)
+        xx_pp = range(minimum(yy_pp), stop=1.1*maximum(yy_pp), length=20)
         Δx = mean(diff(xx_pp))
         xx_np = range(minimum(yy_np), stop=1.1*maximum(yy_np),step=Δx) 
 
