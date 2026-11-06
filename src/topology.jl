@@ -1263,8 +1263,15 @@ function plotmesh!(lscene, unfolded_maze::UnfoldedMaze;hide_ceiling=false,indica
         end
     end
     for (k,v) in unfolded_maze.parts
-        if k == :ceiling && hide_ceiling
-            continue
+        if k == :ceiling
+            if hide_ceiling
+                continue
+            elseif ceiling_offset != 0
+                v = Translate(0.0, 0.0, ceiling_offset)(v)
+            end
+        end
+        if use_base_colors
+            @show use_color[k] use_alpha[k]
         end
         viz!(lscene, v;color=use_color[k],alpha=use_alpha[k], colorrange=cr, kwargs...)
     end
