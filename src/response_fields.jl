@@ -1004,10 +1004,11 @@ function plot_n_fields!(lg, ::Type{T}, celldirs::Vector{String};labels=["A","B",
         barplot!(ax, kk, [cc[k] for k in kk],color=bcolors)
         ax.xlabel = "No of fields"
         ax.ylabel = "Count"
+        # field size
         ax2 = Axis(lg1[2,1],xticks=WilkinsonTicks(3))
         Label(lg1[2,1, TopLeft()], labels[2], padding=(0,0,10,0))
-        hist!(ax2, field_sizes,color=:gray)
-        ax2.xlabel = "Field size [unit^2]"
+        hist!(ax2, log.(field_sizes),color=:gray)
+        ax2.xlabel = "log(Field size)"
         lg3 = GridLayout(lg[1,2])
         axf = Axis(lg3[1,1])
         Label(lg[1,2, TopLeft()], labels[3])
