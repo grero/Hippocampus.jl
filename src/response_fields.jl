@@ -1064,8 +1064,8 @@ function plot_n_fields!(lg, ::Type{T}, celldirs::Vector{String};labels=["A","B",
         cb.alignmode = Mixed(right = 0)
 
         #rowsize!(lg, 1, Relative(0.4))
-        colsize!(lg, 1, Relative(0.2))
-        colsize!(lg, 2, Relative(0.2))
+        colsize!(lg, 1, Relative(0.25))
+        colsize!(lg, 2, Relative(0.3))
         [ax,ax2, ax3]
     end
 end
