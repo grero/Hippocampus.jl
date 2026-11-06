@@ -3551,6 +3551,23 @@ function ViewMapNew(gaze_type::Type{T};redo=false, do_save=true, kwargs...) wher
     vm
 end
 
+function plotmap!(lscene::LScene, vm::Union{AbstractViewMap, SmoothedMap{<:Real, <:AbstractViewMap}};do_unfold_maze=true, mazecolor=nothing, show_pillars=true, kwargs...)
+    if do_unfold_maze
+        mmf = unfold_maze(vm.mm)
+    else
+        mmf = vm.mm
+    end
+    if !isnothing(mazecolor)
+        plotmesh!(lscene, mmf;color=mazecolor,kwargs...)
+    end
+    λ = get_rate_map(vm)
+    pl = plotmesh!(lscene, mmf;color=λ, kwargs...)
+    if show_pillars
+        plot_pillars!(lscene)
+    end
+    pl
+end
+
 function smooth(vm::ViewMap;kwargs...)
     D, points, pidx,ll = compute_distance_matrix(vm.mm)
     Z = smooth(vm, D, pidx)
