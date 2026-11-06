@@ -696,3 +696,57 @@ function plot_conjunctive_distribution_alt(pvc_res::Vector{Matrix{Bool}}, vpc_re
         fig
     end
 end
+
+function plot_surrogate_conjunction_example(;redo=false)
+    fname = joinpath(@__DIR__, "..","data","surrogate_conjunction_example.jld2")
+    m_floor = Hippocampus.repair_mesh(Shadow("xy")(Hippocampus.floor_topology3(;nrefinements=3)));
+    mm = Hippocampus.repair_mesh(Hippocampus.get_maze_mesh(;nrefinements=2));
+    if !redo && isfile(fname)
+        jm, jms = load(fname, "joint_map", "joint_surrogate_map")
+    else
+        kwargs = (nrefinements=(p=3,g=2),min_speed=1.0, min_place_obs=5, min_view_obs=5, min_place_duration=0.05, min_view_duration=0.02, trial_start=2, fixations_only=true)
+        celldir = "/Volumes/Hippocampus/Data/picasso-misc/20181102/session01/array01/channel019/cell02"
+        sessiondir = Hippocampus.DPHT.get_level_path("session", celldir)
+        qdata, jocc, rpdata = cd(sessiondir) do
+            qdata = Hippocampus.UnityRaytraceData(raytrace_fname="unityfile_eyelink_new.csv";redo=fname->false) 
+            rpdata = Hippocampus.RippleData()
+            jocc = Hippocampus.JointOccupancy(;kwargs...)
+            qdata, jocc, rpdata
+        end
+        jocc_filtered = Hippocampus.JointFilteredOccupancy(jocc,qdata;kwargs...)
+        jm = cd(celldir) do
+            Hippocampus.JointMap(;kwargs...)
+        end
+        spm = Hippocampus.SpatialMapNew(jm, m_floor);
+        spml = Hippocampus.SmoothedMap(spm;method=:laplace, α=0.1, niter=50);
+        vm = Hippocampus.ViewMapNew(jm,mm);
+        vml = Hippocampus.SmoothedMap(vm;method=:laplace, α=0.1, niter=25);
+        jms = Hippocampus.simulate_joint_map(qdata, rpdata, jocc, spml, vml;jocc_filtered=jocc_filtered,dt=0.001)
+        JLD2.save(fname, Dict("joint_map"=>jm, "joint_surrogate_map"=>jms))
+    end
+
+    spm = Hippocampus.SpatialMapNew(jm, m_floor);
+    spml = Hippocampus.SmoothedMap(spm;method=:laplace, α=0.1, niter=50);
+    spms = Hippocampus.SpatialMapNew(jms, m_floor);
+    spmls = Hippocampus.SmoothedMap(spms;method=:laplace, α=0.1, niter=50);
+
+    vm = Hippocampus.ViewMapNew(jm,mm);
+    vms = Hippocampus.ViewMapNew(jms,mm);
+    vml = Hippocampus.SmoothedMap(vm;method=:laplace, α=0.1, niter=25);
+    vmls = Hippocampus.SmoothedMap(vms;method=:laplace, α=0.1, niter=25);
+
+    with_theme(PaperFigures.plot_theme()) do
+        fig = Figure(size=(581,394))
+        Hippocampus.plotmap!(GridLayout(fig[1,1]),spml;colormap=:rain, show_pillars=true, mazecolor=:lightgray)
+        Label(fig[1,1,Top()], "Original")
+        Hippocampus.plotmap!(GridLayout(fig[1,2]),spmls;colormap=:rain, show_pillars=true, mazecolor=:lightgray)
+        Label(fig[1,2,Top()], "Surrogate")
+        #rowsize!(fig.layout, 1, Aspect(1,1))
+        rowsize!(fig.layout, 1, Relative(0.3))
+        Hippocampus.plotmap!(GridLayout(fig[2,1]), vml;colormap=:rain, show_pillars=true, mazecolor=:lightgray, hide_ceiling=true)
+        Hippocampus.plotmap!(GridLayout(fig[2,2]), vmls;colormap=:rain, show_pillars=true, mazecolor=:lightgray, hide_ceiling=true)
+        Hippocampus.link_cameras_lscene(fig)
+        fig
+    end
+
+end
