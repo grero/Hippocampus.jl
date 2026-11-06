@@ -1274,9 +1274,11 @@ function plot_response_fields!(lg::GridLayout, rf_spatial::SpatialResponseFields
     nrefinements = rf_spatial.args[:nrefinements]
     mm = unfold_maze(get_maze_mesh(;nrefinements=nrefinements.g))
     m_floor = Hippocampus.floor_topology3(;nrefinements=nrefinements.p)
-    plotmesh!(lscene, mm, color=:lightgray, segmentcolor=:gray50, segmentsize=1.0, showsegments=true, hide_ceiling=true, colormap=colormap)
     if show_activity
+        plotmesh!(lscene, mm, color=:lightgray, segmentcolor=:gray50, segmentsize=1.0, showsegments=true, hide_ceiling=true, colormap=colormap)
         plotmesh!(lscene, mm, color=rf_gaze.λ, hide_ceiling=true, colormap=colormap)
+    else
+        plotmesh!(lscene, mm, segmentcolor=:gray50, segmentsize=1.0, showsegments=true, hide_ceiling=true, colormap=colormap, use_base_colors=true)
     end
     plot_pillars!(lscene)
     ccolors = get_colors(colormap)
