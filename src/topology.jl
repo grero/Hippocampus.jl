@@ -84,7 +84,7 @@ function unfold_wall(mm::SimpleMesh, wall::Symbol)
 end
 
 function get_ceiling(mm::SimpleMesh)
-    grouped_bins = Hippocampus.group_bins(mm)
+    grouped_bins = group_bins(mm)
     ppred(i,j) = all(in(grouped_bins.ceiling_idx).([i,j]))
     parts = Meshes.partition(mm, IndexPredicatePartition(ppred))
     ii = argmax(length.(parts))
