@@ -18,31 +18,48 @@ function group_bins(mm::SimpleMesh)
     pillar_idx = findall([ (-12 < p.x.val < 12)&&(-12 < p.y.val < 12)&&( 4.5 > p.z.val > 0) for p in cm])
     # lower left
     pillar_idx_1 =  pillar_idx[findall([(p.x.val < 0)&&(p.y.val==-7.5) for p in cm[pillar_idx]])]
+    n1 = Vec(0, -1, 0)
     pillar_idx_2 =  pillar_idx[findall([(p.x.val == -7.5)&&(p.y.val<0) for p in cm[pillar_idx]])]
+    n2 = Vec(-1, 0, 0)
     pillar_idx_3 =  pillar_idx[findall([(p.x.val <0)&&(p.y.val==-2.5) for p in cm[pillar_idx]])]
+    n3 = Vec(0,1,0)
     pillar_idx_4 =  pillar_idx[findall([(p.x.val ==-2.5)&&(p.y.val<0) for p in cm[pillar_idx]])]
+    n4 = Vec(1,0,0)
 
     # upper left
     pillar_idx_5 =  pillar_idx[findall([(p.x.val < 0)&&(p.y.val==2.5) for p in cm[pillar_idx]])]
+    n5 = Vec(0,-1,0)
     pillar_idx_6 =  pillar_idx[findall([(p.x.val == -7.5)&&(p.y.val>0) for p in cm[pillar_idx]])]
+    n6 = Vec(-1,0,0)
     pillar_idx_7 =  pillar_idx[findall([(p.x.val <0)&&(p.y.val==7.5) for p in cm[pillar_idx]])]
+    n7 = Vec(0,1,0)
     pillar_idx_8 =  pillar_idx[findall([(p.x.val ==-2.5)&&(p.y.val>0) for p in cm[pillar_idx]])]
+    n8 = Vec(1,0,0)
 
     #upper right
     pillar_idx_9 =  pillar_idx[findall([(p.x.val > 0)&&(p.y.val==2.5) for p in cm[pillar_idx]])]
+    n9 = Vec(0,-1,0)
     pillar_idx_10 =  pillar_idx[findall([(p.x.val == 2.5)&&(p.y.val>0) for p in cm[pillar_idx]])]
+    n10 = Vec(-1,0,0)
     pillar_idx_11 =  pillar_idx[findall([(p.x.val >0)&&(p.y.val==7.5) for p in cm[pillar_idx]])]
+    n11 = Vec(0,1,0)
     pillar_idx_12 =  pillar_idx[findall([(p.x.val ==7.5)&&(p.y.val>0) for p in cm[pillar_idx]])]
+    n12 = Vec(1,0,0)
 
     # lower right
     pillar_idx_13 =  pillar_idx[findall([(p.x.val > 0)&&(p.y.val==-7.5) for p in cm[pillar_idx]])]
+    n13 = Vec(0,-1,0)
     pillar_idx_14 =  pillar_idx[findall([(p.x.val == 2.5)&&(p.y.val<0) for p in cm[pillar_idx]])]
+    n14 = Vec(-1,0,0)
     pillar_idx_15 =  pillar_idx[findall([(p.x.val >0)&&(p.y.val==-2.5) for p in cm[pillar_idx]])]
+    n15 = Vec(0,1,0)
     pillar_idx_16 =  pillar_idx[findall([(p.x.val ==7.5)&&(p.y.val<0) for p in cm[pillar_idx]])]
+    n16 = Vec(1,0,0)
 
     pillar_idx = [pillar_idx_1, pillar_idx_2, pillar_idx_3, pillar_idx_4, pillar_idx_5, pillar_idx_6,
                   pillar_idx_7, pillar_idx_8, pillar_idx_9, pillar_idx_10, pillar_idx_11, pillar_idx_12,
                   pillar_idx_13, pillar_idx_14, pillar_idx_15, pillar_idx_16]
+    pillar_normal = [n1,n2,n3,n4,n5,n6,n7,n8,n9,n10,n11,n12,n13,n14,n15,n16]
     ceiling_idx = findall([p.z.val == 5.0 for p in cm])
     north_wall_idx = findall([p.y.val == 12.5 for p in cm])
     south_wall_idx = findall([p.y.val == -12.5 for p in cm])
@@ -51,7 +68,7 @@ function group_bins(mm::SimpleMesh)
     floor_idx = findall([p.z.val == 0.0 for p in cm])
     (pillar_idx=pillar_idx, ceiling_idx=ceiling_idx, north_wall_idx=north_wall_idx, 
      south_wall_idx=south_wall_idx, west_wall_idx=west_wall_idx, east_wall_idx=east_wall_idx,
-     floor_idx=floor_idx)
+     floor_idx=floor_idx, pillar_normal=pillar_normal)
 end
 
 function getwall(mm::SimpleMesh, wallidx::AbstractVector{<:Int})
