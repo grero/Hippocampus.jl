@@ -100,6 +100,27 @@ function unfold_wall(mm::SimpleMesh, wall::Symbol)
     qq
 end
 
+function unfold_pillar(mm::Domain, pillarwallidx::Integer, s=1.0)
+    grouped_bins = Hippocampus.group_bins(mm)
+    w = getwall(mm, grouped_bins.pillar_idx[pillarwallidx])
+    bb = Meshes.boundingbox(w)  
+    μ = centroid(bb)
+    # get the height; basically just the z-coordinate
+    h = s*bb.max.coords.z  
+    n = grouped_bins.pillar_normal[pillarwallidx]
+    aa = Meshes.to(μ)'*n
+    # translate to origin before rotating
+    trans_vector_1 = -Meshes.to(μ)
+    # translate back, minus the z-axis
+    trans_vector_2 = Meshes.to(μ) - (Meshes.to(μ)'*Vec(0,0,1))*Vec(0,0,1) + 0.5*s*h*n
+    ss = Scale(1.0, 1.0, s)
+    tr1 = Meshes.Translate(trans_vector_1...)
+    tr2 = Meshes.Translate(trans_vector_2...)
+    rr = Meshes.Rotate(Meshes.Vec(n), Meshes.Vec(0,0,1))
+    
+    qq = tr2(rr(tr1(ss(w))))
+end
+
 function get_ceiling(mm::SimpleMesh)
     grouped_bins = group_bins(mm)
     ppred(i,j) = all(in(grouped_bins.ceiling_idx).([i,j]))
