@@ -1262,6 +1262,7 @@ function plotmesh!(lscene, unfolded_maze::UnfoldedMaze;hide_ceiling=false,indica
             @show length(use_alpha[k]) length(use_color[k][]) nelements(unfolded_maze.parts[k])
         end
     end
+    pl = nothing
     for (k,v) in unfolded_maze.parts
         if k == :ceiling
             if hide_ceiling
@@ -1273,11 +1274,12 @@ function plotmesh!(lscene, unfolded_maze::UnfoldedMaze;hide_ceiling=false,indica
         if use_base_colors
             @show use_color[k] use_alpha[k]
         end
-        viz!(lscene, v;color=use_color[k],alpha=use_alpha[k], colorrange=cr, kwargs...)
+        pl = viz!(lscene, v;color=use_color[k],alpha=use_alpha[k], colorrange=cr, kwargs...)
     end
     if indicate_north
         arrows2d!(lscene, Point3f(0.0, 12.5, 1.0), Vec3f(0.0, 5.0, 0.0), color=:red, overdraw=true)
     end
+    pl
 end
 
 function plotmesh!(lscene, mm::SimpleMesh;floor_offset=0.0, ceiling_offset=0.0,hide_ceiling=false, hide_floor=false, indicate_north=true, arrow_color=:black, kwargs...)
