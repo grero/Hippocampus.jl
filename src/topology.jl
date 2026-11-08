@@ -94,9 +94,19 @@ function unfold_wall(mm::SimpleMesh, wall::Symbol)
     wallname = Symbol("$(wall)_wall_idx")
     wallidx = getfield(grouped_bins, wallname)
     ww = getwall(mm, wallidx)
-    tr = Meshes.Translate(trans_vector[wall]...)
-    rr = Meshes.Rotate(rot_vector[wall], Meshes.Vec(0, 0, 1))
-    qq = tr(rr(ww))
+    bb = Meshes.boundingbox(ww)  
+    μ = centroid(bb)
+    h = bb.max.coords.z
+    n = rot_vector[wall]
+    nn = n./norm(n)
+    trans_vector_1 = -Meshes.to(μ)
+    trans_vector_2 = Meshes.to(μ) - (Meshes.to(μ)'*Vec(0,0,1))*Vec(0,0,1) + 0.5*h*nn
+    tr1 = Meshes.Translate(trans_vector_1...)
+    tr2 = Meshes.Translate(trans_vector_2...)
+    #tr = Meshes.Translate(trans_vector[wall]...)
+    rr = Meshes.Rotate(n, Meshes.Vec(0, 0, -1))
+    #qq = tr(rr(ww))
+    qq = tr2(rr(tr1(ww)))
     qq
 end
 
@@ -119,7 +129,7 @@ function unfold_pillar(w, n::Union{Meshes.Vec, Vec{3, <:Real}}, s=1.0)
     ss = Scale(1.0, 1.0, s)
     tr1 = Meshes.Translate(trans_vector_1...)
     tr2 = Meshes.Translate(trans_vector_2...)
-    rr = Meshes.Rotate(Meshes.Vec(n), Meshes.Vec(0,0,1))
+    rr = Meshes.Rotate(Meshes.Vec(n), Meshes.Vec(0,0,-1))
     
     qq = tr2(rr(tr1(ss(w))))
 end
