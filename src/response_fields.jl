@@ -1098,7 +1098,7 @@ function plot_response_fields(args...;_plot_theme=plot_theme, kwargs...)
     end
 end
 
-function plot_response_fields!(lg::GridLayout, rf::T, λ=rf.λ;filter_spurious=true, show_colorbar=true, show_points=true, label="Firing rate [Hz]",colorbar_below=false,  show_boundaries=false, segmentsize=2.0,showsegments=true, do_unfold_maze=false, kwargs...) where T <: GazeResponseFieldsAll
+function plot_response_fields!(lg::GridLayout, rf::T, λ=rf.λ;filter_spurious=true, show_colorbar=true, show_points=true, label="Firing rate [Hz]",colorbar_below=false,  show_boundaries=false, segmentsize=2.0,showsegments=true, do_unfold_maze=false, do_unfold_pillars=false, show_maze_boundaries=false, kwargs...) where T <: GazeResponseFieldsAll
     mm = get_mesh(T, get(rf.args,:nrefinements, (p=3,g=2)))
     m_floor, m_ceiling, m_middle = get_floor_and_ceiling(mm)
     lscene = LScene(lg[1,1],show_axis=false)
@@ -1109,17 +1109,24 @@ function plot_response_fields!(lg::GridLayout, rf::T, λ=rf.λ;filter_spurious=t
     colorrange = get(kwargs, :colorrange, extrema(filter(isfinite, λ)))
     pointsize = get(kwargs, :pointsize, 10)
     if do_unfold_maze
-        mmf = unfold_maze(mm)
-        floor_offset = 0.0
+        mmf = unfold_maze(mm;unfold_pillars=do_unfold_pillars)
+        if !do_unfold_pillars
+            floor_offset = 0.0
+        end
         ceiling_offset = 0.0
     else
         mmf = mm
     end
     if mazecolor !== nothing
-        plotmesh!(lscene, mmf;color=mazecolor, showsegments=false, ceiling_offset=ceiling_offset, floor_offset=floor_offset, colormap=colormap,colorrange=colorrange, kwargs...)
+        plotmesh!(lscene, mmf;color=mazecolor, showsegments=false, ceiling_offset=ceiling_offset, floor_offset=floor_offset, colormap=colormap,colorrange=colorrange, show_boundaries=show_maze_boundaries, kwargs...)
     end
-    plotmesh!(lscene, mmf;color=λ, showsegments=showsegments, ceiling_offset=ceiling_offset, floor_offset=floor_offset, colormap=colormap,colorrange=colorrange, kwargs...)
+    plotmesh!(lscene, mmf;color=λ, showsegments=showsegments, ceiling_offset=ceiling_offset, floor_offset=floor_offset, colormap=colormap,colorrange=colorrange, show_boundaries=show_maze_boundaries, kwargs...)
     plot_pillars!(lscene;floor_offset=floor_offset)
+    if isa(mmf, UnfoldedMazeAndPillars)
+        # plot another copy of the pillar colors
+        plot_pillars!(lscene;floor_offset=0.7*3.11)
+
+    end
     clusters = rf.clusters
 
     ccolors = get_colors(colormap)
@@ -1128,7 +1135,7 @@ function plot_response_fields!(lg::GridLayout, rf::T, λ=rf.λ;filter_spurious=t
         for (cc,cluster) in zip(ccolors[1:length(clusters)],clusters)
             pidx = cluster
             if do_unfold_maze && show_points
-                plotpoints!(lscene, pidx, mmf;color=cc, overdraw=true)
+                plotpoints!(lscene, pidx, mmf;color=cc, overdraw=true, floor_offset=floor_offset)
                 continue
             end
             cpoints = centroid.(mm[pidx])
