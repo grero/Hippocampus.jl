@@ -125,13 +125,13 @@ function unfold_pillar(w, n::Union{Meshes.Vec, Vec{3, <:Real}}, s=1.0)
     # translate to origin before rotating
     trans_vector_1 = -Meshes.to(μ)
     # translate back, minus the z-axis
-    trans_vector_2 = Meshes.to(μ) - (Meshes.to(μ)'*Vec(0,0,1))*Vec(0,0,1) + 0.5*s*h*n + h*Vec(0,0,1)
+    trans_vector_2 = Meshes.to(μ) - (Meshes.to(μ)'*Vec(0,0,1))*Vec(0,0,1) + 0.5*h*n + h*Vec(0,0,1)
     ss = Scale(1.0, 1.0, s)
     tr1 = Meshes.Translate(trans_vector_1...)
     tr2 = Meshes.Translate(trans_vector_2...)
     rr = Meshes.Rotate(Meshes.Vec(n), Meshes.Vec(0,0,-1))
     
-    qq = tr2(rr(tr1(ss(w))))
+    qq = tr2(rr(ss(tr1(w))))
 end
 
 function get_ceiling(mm::SimpleMesh)
