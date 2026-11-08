@@ -142,11 +142,18 @@ function get_ceiling(mm::SimpleMesh)
     parts[ii]
 end
 
-struct UnfoldedMaze
+abstract type  AbstractUnfoldedMaze end
+
+struct UnfoldedMaze <: AbstractUnfoldedMaze
     parts::Dict{Any, Meshes.SubMesh}
 end
 
-function findin(pidx::Int, mm::UnfoldedMaze)
+struct UnfoldedMazeAndPillars <: AbstractUnfoldedMaze
+    parts::Dict{Any, Meshes.SubMesh}
+end
+
+
+function findin(pidx::Int, mm::AbstractUnfoldedMaze)
     idx = nothing
     k0 = :nothing
     for (k,v) in mm.parts
