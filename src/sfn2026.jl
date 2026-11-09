@@ -412,4 +412,48 @@ function plot_conjunctions_new(jm::Hippocampus.JointMap, vpc::Hippocampus.ViewPl
     end
 end
 
+function plot_view_occupancy()
+    kargs = (nrefinements=(p=3,g=2),min_speed=1.0, min_place_obs=5, min_view_obs=5, min_place_duration=0.05, min_view_duration=0.02, trial_start=2, fixations_only=true)
+    fname = joinpath(@__DIR__, "..","data","allsession_view_occupancy.jld2")
+    h = Hippocampus.process_kwargs(Hippocampus.JointOccupancy;kargs...)
+    if h > 0
+        hs = string(h, base=16)
+        fname = replace(fname, ".jld2"=>"_$(hs).jld2")
+    end
+    if isfile(fname)
+        X = load(fname, "Occupancy")
+    else
+        sessions = get_sessions()
+        X = Hippocampus.get_view_occupancy(sessions;kargs...)
+        save(fname, Dict("Occupancy"=>X, "sessions"=>sessions, "args"=>kargs))
+    end
+    # normalize to create density
+    X ./= sum(X)
+    # smooth
+    mm = Hippocampus.repair_mesh(Hippocampus.get_maze_mesh(;nrefinements=2))
+    Xs = Hippocampus.laplace_smoothing(X, mm, 0.1;niter=25)
+    # re-normalize to again get density
+    Xs ./= sum(Xs)
+    mmf = Hippocampus.unfold_maze(mm)
+    with_theme(plot_theme()) do
+        fig = Figure()
+        lscene = LScene(fig[1,1], show_axis=false)
+        Hippocampus.plotmesh!(lscene, mmf, color=Xs[:], colormap=:matter, ceiling_offset=15, indicate_north=false,showsegments=false, segmentcolor=:gray75)
+        # highlight the floor
+        for (pp,vv) in mmf.parts
+            if pp == :ceiling
+                continue
+            end
+            bb = Hippocampus.find_boundary(vv)
+            viz!(lscene, bb;color=:black, segmentsize=1.0)
+        end
+        Hippocampus.plot_pillars!(lscene) 
+        cb = Colorbar(fig[1,2], colorrange=extrema(Xs), colormap=:matter, label="Gaze point density",
+                                                        ticklabelsvisible=false, ticksvisible=false)
+        cb.alignmode = Mixed(right=0)
+        fig
+    end
+
+end
+
 end # module
