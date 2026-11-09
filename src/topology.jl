@@ -218,6 +218,45 @@ function get_normal(geom)
     _nn
 end
 
+function get_normal(geom::Quadrangle)
+    # this is a bit quick and dirty since we know the geometry
+    cc = centroid(geom)
+    nn = [0.0, 0.0, 0.0]
+    (x,y,z) = Tuple(cc)
+    if z ≈ 0 # flooor
+        nn .= [0.0, 0.0, 1.0]
+    elseif z ≈ 5 # ceiling 
+        nn .= [0.0, 0.0, -1.0]
+    elseif x ≈ -12.5 # west wall
+        nn .= [1.0, 0.0, 0.0]
+    elseif x ≈ 12.5 # east wall
+        nn .= [-1.0, 0.0, 0.0]
+    elseif  y ≈ -12.5 # south wall
+        nn .= [0.0, 1.0, 0.0]
+    elseif y ≈ 12.5 # north wall
+        nn .= [0.0, -1.0, 0.0]
+    elseif z > 0
+        if x ≈ -2.5
+            nn .= [1.0, 0.0, 0.0]
+        elseif x ≈ 2.5
+            nn .= [-1.0, 0.0, 0.0]
+        elseif x ≈ -7.5
+            nn .= [-1.0, 0.0, 0.0]
+        elseif x ≈ 7.5
+            nn .= [1.0, 0.0, 0.0]
+        elseif y ≈ -7.5
+            nn .= [0.0, -1.0, 0.0]
+        elseif y ≈ -2.5
+            nn .= [0.0, 1.0, 0.0]
+        elseif y ≈ 2.5
+            nn .= [0.0, -1.0, 0.0]
+        elseif y ≈ 7.5
+            nn .= [0.0, 1.0, 0.0]
+        end
+    end
+    nn
+end
+
 function pos_fig_obs(ax, x, y)
 	lift(ax.scene.viewport, ax.finallimits) do vp, lims
 		Makie.project(ax.scene, Point2f(x, y)) + vp.origin
