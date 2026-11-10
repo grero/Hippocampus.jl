@@ -456,4 +456,74 @@ function plot_view_occupancy()
 
 end
 
+function plot_place_view_combinations()
+    # get all conjuntive cells
+    place_cells = readlines(open("$(homedir())/Documents/programming/julia/Hippocampus/data/place_cells.txt"))
+    view_cells = open("/Users/roger/Documents/programming/julia/Hippocampus/data/view_cells.txt") do fid
+       readlines(fid)
+    end
+    place_and_view_conjunctive_cells = Hippocampus.get_conjunctive_cells(place_cells, view_cells;redo=false,pv_threshold=0.001, min_non_covered_ratio=2.0)
+    mm = Hippocampus.repair_mesh(Hippocampus.get_maze_mesh(;nrefinements=2));
+    m_floor = Hippocampus.repair_mesh(Hippocampus.floor_topology3(;nrefinements=3));
+    # get all the place and view combinations
+    μpv = Tuple{Makie.Point{3,Float64}, Makie.Point{3,Float64}}[]
+    ikj = Tuple{Int64, Int64}[]
+    @showprogress foreach(place_and_view_conjunctive_cells) do celldir
+        pvc = cd(celldir) do
+            pvc = Hippocampus.PlaceViewConjunction(;nshuffles=1000,nrefinements=(p=3,g=2),redo=fname->false, smooth=true, smoothing_method=:laplace, α=0.1, niter_place=50, niter_view=25, min_view_obs=5, min_view_duration=0.02, min_place_obs=5, min_place_duration=0.05, min_speed=1.0, pv_threshold=0.001)
+        end
+        vpc = cd(celldir) do
+            pvc = Hippocampus.ViewPlaceConjunction(;nshuffles=1000,nrefinements=(p=3,g=2),redo=fname->false, smooth=true, smoothing_method=:laplace, α=0.1, niter_place=50, niter_view=25, min_view_obs=5, min_view_duration=0.02, min_place_obs=5, min_place_duration=0.05, min_speed=1.0, pv_threshold=0.001)
+        end
+        idx_pvc = Hippocampus.issignificant(pvc;pv_threshold=0.001,min_non_covered_ratio=2.0)
+        idx_vpc = Hippocampus.issignificant(vpc;pv_threshold=0.001,min_non_covered_ratio=2.0)
+        idx = findall(idx_pvc .| idx_vpc)
+        # grab the means
+        for ii in idx
+            # find the shortest euclidean distance between pairs of points
+            pv = Makie.Point{3,Float64}(NaN)
+            iv = 0
+            pp = Makie.Point{3,Float64}(NaN)
+            jp = 0
+            dmin = Inf
+            for _iv in vpc.view_fields.clusters[ii.I[2]]
+                _pv = centroid.(mm[_iv])
+            #for _pv in centroid.(mm[vpc.view_fields.clusters[ii.I[2]]])
+                for _jp in vpc.spatial_fields.clusters[ii.I[1]]
+                    _pp = centroid.(m_floor[_jp])
+                #for _pp in centroid.(m_floor[vpc.spatial_fields.clusters[ii.I[1]]])
+                    d = Meshes.ustrip(norm(_pv - _pp))
+                    # TODO: Instead of minimum, find the points closest to the mean distance
+                    if d < dmin
+                        pv = Makie.Point{3,Float64}(Tuple(_pv))
+                        pp = Makie.Point{3,Float64}(Tuple(_pp))
+                        iv = _iv
+                        jp = _jp
+                        dmin = d
+                    end
+                end
+            end
+            push!(μpv, (pp, pv))
+            push!(ikj, (jp, iv))
+        end
+    end
+    μpv,ikj
+
+    ls = [pp[1]=>pp[2] for pp in μpv]
+    mmf = Hippocampus.unfold_maze(mm;unfold_walls=false, unfold_pillars=false)
+    # Here I think we need to show the unfolded maze, so create two views of the same plot
+    with_theme(plot_theme()) do
+        fig = Figure()
+        lscene1 = LScene(fig[1,1], show_axis=false)
+        lscene2 = LScene(fig[1,2], show_axis=false)
+        for lscene in [lscene1, lscene2]
+            Hippocampus.plotmesh!(lscene, mmf;indicate_north=false, show_boundaries=false, hide_ceiling=true, showsegments=true, use_base_colors=true)
+            Hippocampus.plotpoints!(lscene, first.(ikj), m_floor, color=:blue, overdraw=false, offset=0.15)
+            Hippocampus.plotpoints!(lscene, last.(ikj), mm, color=:red, overdraw=false, offset=0.1)
+            linesegments!(lscene, ls;color=:black, linewidth=2.0)
+        end
+    fig
+    end
+end
+
 end # module
