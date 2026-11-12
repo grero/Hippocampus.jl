@@ -1525,7 +1525,7 @@ function plot_response_field_with_sic!(lg, celldir::String, ::Type{T}) where T <
     rowsize!(lg12, 1, Relative(0.8))
 end
 
-function plot_field_summary(::Type{T}, celldirs::Vector{String},example_idx::Vector{Int64};figsize=(900, 800), _plot_theme=theme_minimal, plot_kwargs...) where T<:Hippocampus.AbstractResponseFields
+function plot_field_summary(::Type{T}, celldirs::Vector{String},example_idx::Vector{Int64};figsize=(900, 800), _plot_theme=theme_minimal, ncols=3, plot_kwargs...) where T<:Hippocampus.AbstractResponseFields
     kwargs = (min_speed=1.0, trial_start=2, min_place_obs=5, min_place_duration=0.05, min_view_obs=5, min_view_duration=0.02, pv_threshold=0.001)
     mm = Hippocampus.get_mesh(T,(p=3,g=2))
     #m_floor = Shadow("xy")(Hippocampus.floor_topology3(;nrefinements=3))
