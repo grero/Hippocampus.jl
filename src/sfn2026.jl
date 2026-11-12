@@ -554,4 +554,56 @@ function plot_place_view_combinations()
     end
 end
 
+function plot_joint_vs_sum_of_sic(;redo=false)
+    fname = joinpath(@__DIR__, "..", "data","sic_joint_vs_ind.jld2")
+    if isfile(fname) && !redo
+        pvalue, sic_joint, sic_ind = JLD2.load(fname, "pvalue","sic_joint", "sic_ind")
+    else
+        place_selective_cells = readlines(open(joinpath(@__DIR__, "..","data","place_selective_cells.txt")))
+        view_selective_cells = readlines(open("$(homedir())/Documents/programming/julia/Hippocampus/data/view_selective_cells.txt"))
+        place_and_view_selective = intersect(place_selective_cells, view_selective_cells)
+
+        pvalue = zeros(length(place_and_view_selective))
+        sic_joint = zeros(length(place_and_view_selective))
+        sic_ind = zeros(length(place_and_view_selective))
+        @showprogress foreach(enumerate(place_and_view_selective)) do (ii,celldir)
+            cd(celldir) do
+                x,xs,_sic_joint, _sic_spatial, _sic_gaze = Hippocampus.get_joint_vs_independent_information(;smooth=false, nrefinements=(p=0,g=0),
+                                                                        min_place_obs=5, min_view_obs=5,min_place_duration=0.05,
+                                                                        min_view_duration=0.02, trial_start=2, min_speed=1.0, 
+                                                                        pv_threshold=0.001, prog_offset=1)
+                pvalue[ii] =  max(0.0, min(1.0, 1.0 - (1.0*searchsortedfirst(sort(xs), x))/length(xs)))
+                # return debiases versions
+                sic_j = _sic_joint.sic0 - mean(_sic_joint.sic)
+                sic_sp = _sic_spatial.sic0 - mean(_sic_spatial.sic)
+                sic_g = _sic_gaze.sic0 - mean(_sic_gaze.sic)
+                sic_joint[ii] = sic_j
+                sic_ind[ii] = sic_sp + sic_g
+            end
+        end
+        JLD2.save(fname, Dict("pvalue"=>pvalue, "sic_joint"=>sic_joint, "sic_ind"=>sic_ind,"celldirs"=>place_and_view_selective))
+    end
+
+    with_theme(plot_theme()) do
+        fig = Figure(size=(600, 600))
+        ax1 = Axis(fig[1,1])
+        scolor = fill(:gray, length(sic_joint))
+        scolor[pvalue .< 0.001] .= :red
+        scolor[pvalue .> 0.999] .= :blue
+        scatter!(ax1, sic_ind, sic_joint, color=scolor)
+        ax1.xlabel = "SIC ind"
+        ax1.ylabel = "SIC joint"
+        ablines!(ax1, 0.0, 1.0, color=:black, linestyle=:dot)
+        # show bar plot of numbers
+        ax2 = Axis(fig[2,1])
+        nn = [sum(0.001 .< pvalue .< 0.999), sum(pvalue .< 0.001), sum(pvalue .> 0.999)]
+        barplot!(ax2, 1:3, nn, color=[:gray, :red, :blue], direction=:x)
+        ax2.yticks = (1:3, ["Non-sig","Syn","Red"])
+        ax2.yticklabelrotation = -π/6
+        ax2.xlabel = "Number of cells"
+        rowsize!(fig.layout, 1, Relative(0.8))
+        fig
+    end
+end
+
 end # module
