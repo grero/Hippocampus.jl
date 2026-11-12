@@ -1541,7 +1541,9 @@ function plot_field_summary(::Type{T}, celldirs::Vector{String},example_idx::Vec
             width = (figsize[1]/figsize[2])*hmax
             fig = Figure(size=(width, hmax))
         else
-            fig = Figure(size=figsize)
+            w = 900
+            h = 1400
+            fig = Figure(size=(w,h))
         end
         # Example of a cell with place activity
         lgm = GridLayout(fig[1,1])
