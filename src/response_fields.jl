@@ -1621,9 +1621,10 @@ function plot_field_summary(::Type{T}, celldirs::Vector{String},example_idx::Vec
         end
         # summary showing total number of fields and coverage
         lg3 = GridLayout(fig[2,1]) 
-        Hippocampus.plot_n_fields!(lg3, T,celldirs;labels=["C","D","E","F"], pv_threshold=0.001, smooth=true, smoothing_method=:laplace, α=0.1,niter=niter,colormap=:jet,floor_offset=-20, plot_kwargs...)
-        nrows = round(Int64, floor((length(example_idx)-1)/3))+1
-        rowsize!(fig.layout, 1, Relative(nrows/(nrows+0.7)))
+        lrange = string.(collect(range(last(l2range)+1, step=1, length=4)))
+        Hippocampus.plot_n_fields!(lg3, T,celldirs;labels=lrange, pv_threshold=0.001, smooth=true, smoothing_method=:laplace, α=0.1,niter=niter,colormap=:jet,floor_offset=-20, plot_kwargs...)
+        nrows = round(Int64, floor((length(example_idx)-1)/ncols))+1
+        rowsize!(fig.layout, 1, Relative(nrows/(nrows+0.6)))
         fig
     end
 end
