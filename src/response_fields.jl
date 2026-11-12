@@ -1547,12 +1547,19 @@ function plot_field_summary(::Type{T}, celldirs::Vector{String},example_idx::Vec
         end
         # Example of a cell with place activity
         lgm = GridLayout(fig[1,1])
-        Label(lgm[1,1,TopLeft()], "A")
+        nrows = round(Int64, floor((length(example_idx)-1)/ncols)) + 1
         lscenes = Any[]
+        l1range =  collect(range('A', step=2, length=nrows))
+        l2range =  collect(range('B', step=2, length=nrows))
         for (ii,jj) in enumerate(example_idx)
-            rr = round(Int64, floor((ii-1)/3)) + 1
-            cc = ii - (rr-1)*3
+            rr = round(Int64, floor((ii-1)/ncols)) + 1
+            cc = ii - (rr-1)*ncols
             lg1 = GridLayout(lgm[rr,cc])
+            l1 = l1range[rr]
+            l2 = l2range[rr] 
+            if cc == 1 # first column
+                Label(lg1[1,1,TopLeft()],string(l1))
+            end
             sic,rfs = cd(celldirs[jj]) do
                 sic = Hippocampus.compute_skaggs_sic(Hippocampus.get_sic_type(T), 10_000;load_only=true, smooth=true, smoothing_method=:laplace, α=0.1, niter=25,kwargs...)
                 rfs = Hippocampus.get_response_fields(T, 1_000;smooth=true, smoothing_method=:laplace, α=0.1, niter=niter,pv_threshold=0.001,kwargs...) 
@@ -1568,11 +1575,25 @@ function plot_field_summary(::Type{T}, celldirs::Vector{String},example_idx::Vec
             push!(lscenes, lscene)
             # show SIC distribution
             #lg2 = GridLayout(fig[1,2])
-            ax2 = Axis(lg12[3,1])
-            if ii == 1
-                Label(lg12[3,1, TopLeft()],"B";tellheight=false)
+            if get(plot_kwargs, :redo_clusters, false)
+                if get(plot_kwargs, :colorbar_below, true)
+                    ax2 = Axis(lg12[4,1])
+                    labelrow = 4
+                else
+                    ax2 = Axis(lg12[3,1:2])
+                    labelrow = 3
+                end
             else
-                Label(lg12[3,1, TopLeft()],"")
+                if get(plot_kwargs, :colorbar_below, true)
+                    ax2 = Axis(lg12[3,1])
+                    labelrow=3
+                else
+                    ax2 = Axis(lg12[2,1:2])
+                    labelrow=2
+                end
+            end
+            if cc == 1
+                Label(lg12[labelrow,1, TopLeft()],string(l2);tellheight=false)
             end
             boxplot!(ax2, fill(1.0, length(sic.sic)), sic.sic,color=:gray,show_notch=true,orientation=:horizontal,show_outliers=false)
             vlines!(ax2, sic.sic0, linestyle=:dot, color=:black)
