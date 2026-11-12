@@ -171,12 +171,13 @@ function figure3(;kwargs...)
     view_selective_cells = readlines(open("$(homedir())/Documents/programming/julia/Hippocampus/data/view_selective_cells.txt"))
 
     non_view_cells = setdiff(view_selective_cells, view_cells)
-    pidx = [findfirst(in(non_view_cells), view_selective_cells)]
+    pidx = findall(in(non_view_cells), view_selective_cells)
     @show pidx
-    vidx = findall(in(view_cells), view_selective_cells)[1:8]
+    vidx = findall(in(view_cells), view_selective_cells)[1:3]
     @show vidx
+    pidx = pidx[2:2]
     append!(pidx, vidx)
-    figure3(view_selective_cells, pidx;figsize=(800, 1500), segmentsize=3.0, showsegments=false, kwargs...)
+    figure3(view_selective_cells, pidx;figsize=(800, 1500), segmentsize=3.0, showsegments=false, ncols=2, kwargs...)
 end
 
 function plot_remote_view_conjunctions!(lg::GridLayout;kwargs...)
