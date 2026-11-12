@@ -6,7 +6,8 @@ using CairoMakie
 using GLMakie
 using Meshes
 using Makie.Colors
-
+using LinearAlgebra
+using ProgressMeter
 
 function get_sessions()
     allcelldirs = open("/Volumes/Hippocampus/Data/picasso-misc/AnalysisHM/Current Analysis/cell_list.txt") do fid
@@ -16,16 +17,16 @@ function get_sessions()
 end
 
 function plot_theme()
-	Theme(Axis=(xlabelsize=16, ylabelsize=16,
-                           xticklabelsize=16, yticklabelsize=16,
+	Theme(Axis=(xlabelsize=24, ylabelsize=24,
+                           xticklabelsize=24, yticklabelsize=24,
                            topspinevisible=false, rightspinevisible=false,
                            xgridvisible=false, ygridvisible=false,ylabelvisible=true,
                            xticklabelsvisible=true, xlabelvisible=true,
-                           titlesize=16),
-                     Colorbar=(labelsize=16, ticklabelsize=16),
+                           titlesize=24),
+                     Colorbar=(labelsize=24, ticklabelsize=24),
                      Scatter=(markersize=10,),
                      Lines=(linewidth=3,),
-                     fontsize=16)
+                     fontsize=24)
 end
 
 
