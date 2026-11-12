@@ -152,7 +152,7 @@ end
 
 function figure2(spatial_cells::Vector{String},example_idx::Vector{Int64};kwargs...)
     CairoMakie.activate!()
-    Hippocampus.plot_field_summary(Hippocampus.SpatialResponseFields, spatial_cells, example_idx;_plot_theme=plot_theme, kwargs...)
+    Hippocampus.plot_field_summary(Hippocampus.SpatialResponseFields, spatial_cells, example_idx;_plot_theme=plot_theme, redo_clusters=true, colormap=:jet, colorbar_below=false, kwargs...)
 end
 
 
