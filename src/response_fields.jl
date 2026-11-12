@@ -1597,6 +1597,7 @@ function plot_field_summary(::Type{T}, celldirs::Vector{String},example_idx::Vec
             end
             boxplot!(ax2, fill(1.0, length(sic.sic)), sic.sic,color=:gray,show_notch=true,orientation=:horizontal,show_outliers=false)
             vlines!(ax2, sic.sic0, linestyle=:dot, color=:black)
+            ax2.xticks = WilkinsonTicks(3)
             ax2.yticklabelsvisible = false
             ax2.yticksvisible = false
             ax2.bottomspinevisible = true 
