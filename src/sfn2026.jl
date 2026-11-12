@@ -93,6 +93,47 @@ function plot_performance(;arrangement=:horizontal, kwargs...)
     end
 end
 
+function plot_performance_per_pair!(lg;markersize=50, kwargs...)
+    perf,timeouts, perf_paths = Hippocampus.get_performance()
+    pp = dropdims(mean(perf_paths,dims=3) ,dims=3)
+    ax = Axis(lg[1,1])
+    h = heatmap!(ax, pp)
+    Colorbar(lg[1,2],h, label="Performance")
+    imgs = [load(Hippocampus.poster_img[nn]) for nn in Hippocampus.poster_names]
+    # create dummy axes for the labels
+    axl = Axis(lg[1,0], halign=:right)
+    scatter!(axl, fill(0.0, 6), [1:6;], marker=imgs, markersize=markersize)
+    axb = Axis(lg[2,1])
+    scatter!(axb, [1:6;], fill(0.0, 6), marker=imgs, markersize=markersize)
+    colsize!(lg, 0, 2*markersize-20)
+    rowsize!(lg, 2, 2*markersize-20)
+    linkxaxes!(axb, ax)
+    linkyaxes!(axl, ax)
+    hidedecorations!(axb)
+    hidespines!(axb)
+    hidedecorations!(axl)
+    hidespines!(axl)
+    ax.xticklabelsvisible = false
+    ax.yticklabelsvisible = false
+    ax.xticks = [1:6;]
+    ax.yticks = [1:6;]
+    axl.xlabel = "To"
+    axl.xlabelvisible = true
+    axb.ylabel = "From"
+    axb.ylabelvisible = true
+    colgap!(lg, 0, 0)
+    colgap!(lg, 1, 0)
+    rowgap!(lg, 1, 1)
+end
+
+function plot_performance_per_pair(;kwargs...)
+    with_theme(plot_theme()) do
+        fig = Figure()
+        h = plot_performance_per_pair!(GridLayout(fig[1,1]))
+        fig
+    end
+end
+
 function figure1()
     # TODO: Maybe add a view map here as well? Where does the monkey look?
     udata = cd("/Volumes/Hippocampus/Data/picasso-misc/20181102/session01") do
