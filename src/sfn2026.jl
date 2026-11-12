@@ -221,7 +221,7 @@ function plot_conjunctions_new(::Type{T1}, ::Type{T2}, celldir::String,spatial_f
      plot_conjunctions_new(jm, vpc, pvc, spatial_field_idx, view_field_idx;kwargs...)
 end
 
-function plot_conjunctions_new(jm::Hippocampus.JointMap, vpc::Hippocampus.ViewPlaceConjunction, pvc::Hippocampus.PlaceViewConjunction,spatial_field_idx::Union{Integer,Nothing}, view_field_idx::Union{Integer,Nothing};_plot_theme=_plot_theme, distr_plot=:boxplot, figsize=(595.28, 731), do_unfold_maze=false, kwargs...)
+function plot_conjunctions_new(jm::Hippocampus.JointMap, vpc::Hippocampus.ViewPlaceConjunction, pvc::Hippocampus.PlaceViewConjunction,spatial_field_idx::Union{Integer,Nothing}, view_field_idx::Union{Integer,Nothing};_plot_theme=plot_theme, distr_plot=:boxplot, figsize=(1214, 774), do_unfold_maze=false, do_unfold_pillars=false, show_maze_boundaries=true, floor_offset=0, kwargs...)
     mm = Hippocampus.get_maze_mesh(;nrefinements=2)
     m_floor = Hippocampus.repair_mesh(Shadow("xy")(Hippocampus.floor_topology3(;nrefinements=3)))
     if (spatial_field_idx === nothing) && (view_field_idx === nothing)
@@ -252,7 +252,7 @@ function plot_conjunctions_new(jm::Hippocampus.JointMap, vpc::Hippocampus.ViewPl
         Label(lg1[1,1,TopLeft()], "A")
         lg1_1 = GridLayout(lg1[1,1])
         # view field
-        Hippocampus.plot_response_fields!(lg1_1, pvc.view_fields;colormap=colormap, hide_ceiling=true, indicate_north=false, floor_offset=0.0, showsegments=showsegments, segmentcolor=segmentcolor, show_colorbar=true, do_unfold_maze=do_unfold_maze)
+        Hippocampus.plot_response_fields!(lg1_1, pvc.view_fields;colormap=colormap, hide_ceiling=true, indicate_north=false, floor_offset=floor_offset, showsegments=showsegments, segmentcolor=segmentcolor, show_colorbar=true, do_unfold_maze=do_unfold_maze, do_unfold_pillars=do_unfold_pillars, show_maze_boundaries=show_maze_boundaries)
         λmin, λmax =  extrema(filter(isfinite, pvc.view_fields.λ))
         #Label(lg1[1,1,Top()], "peak: $(round(λmax, digits=1)) Hz")
         # place field
@@ -266,7 +266,7 @@ function plot_conjunctions_new(jm::Hippocampus.JointMap, vpc::Hippocampus.ViewPl
         colsize!(lg1, 2, Relative(0.4))
 
         # view conditioned on place
-        lg2 = GridLayout(fig[2,1:2])
+        lg2 = GridLayout(fig[2,1])
         Label(lg2[1,1,TopLeft()], "B")
         if do_unfold_maze && do_unfold_pillars
             axes1 = [Axis(lg2[1,i], aspect=1) for i in 1:2]
@@ -290,13 +290,16 @@ function plot_conjunctions_new(jm::Hippocampus.JointMap, vpc::Hippocampus.ViewPl
         else
             mmf = mm
         end
+        Hippocampus.plotmesh!(axes1, mmf;color=:lightgray,indicate_north=false, hide_ceiling=true, showsegments=false,floor_offset=floor_offset,segmentcolor=segmentcolor, show_boundaries=false)
         Hippocampus.plotmesh!(axes1, mmf;color=λ_infield_view,alpha=α_view, colormap=colormap, indicate_north=false, hide_ceiling=true, showsegments=showsegments,floor_offset=floor_offset,segmentcolor=segmentcolor, show_boundaries=show_maze_boundaries)
         λmin,λmax =  extrema(filter(isfinite, λ_infield_view))
         cb = Colorbar(lg2[1,offset+1], colorrange=(λmin, λmax), colormap=colormap, label = "Firing rate [Hz]",
                             ticklabelsvisible=true, ticksvisible=true)
         cb.alignmode = Mixed(right=0)
         #Label(fig[2,1,Top()], "peak: $(round(λmax, digits=1)) Hz")
-        ax1 = Axis(fig[3,1], aspect=1)
+        lg5 = GridLayout(lg2[2,1:2])
+        rowsize!(lg2, 1, Relative(0.6))
+        ax1 = Axis(lg5[1,1], aspect=1)
         hidedecorations!(ax1)
         hidespines!(ax1)
         Hippocampus.plot_pillars!(ax1)
@@ -311,8 +314,9 @@ function plot_conjunctions_new(jm::Hippocampus.JointMap, vpc::Hippocampus.ViewPl
         viz!(ax1, m_floor; color=Z_floor,alpha=alpha)
         # distribution of conditional and joint firing rate
         #rowsize!(lg2,2,Relative(0.4))
-        lg_stats = GridLayout(fig[4,1:2])
+        lg_stats = GridLayout(fig[3,1:2])
         ax2 = Axis(lg_stats[1,1])
+
         Label(lg_stats[1,1,TopLeft()], "C", padding=(0.0, 0.0, 10.0, 0.0))
         xx = [fill(1.0, length(X_view_nc));fill(2.0, length(vpc.λ_sub[spatial_field_idx,view_field_idx,:]))]
         yy = [X_view_nc;vpc.λ_sub[spatial_field_idx,view_field_idx,:]]
@@ -347,15 +351,15 @@ function plot_conjunctions_new(jm::Hippocampus.JointMap, vpc::Hippocampus.ViewPl
         ax2.xlabel = "Firing rate [Hz]"
 
         # place conditioned on view
-        #lg3 = GridLayout(fig[2,2])
-        Label(lg2[1,3,TopLeft()], "D")
+        lg3 = GridLayout(fig[2,2])
+        Label(lg3[1,1,TopLeft()], "D")
         if do_unfold_maze && do_unfold_pillars
-            axes2 = [Axis(lg2[1,3+i], aspect=1) for i in 1:2]
+            axes2 = [Axis(lg3[1,i], aspect=1) for i in 1:2]
             hidedecorations!.(axes2)
             hidespines!.(axes2)
             offset = 5 
         else
-            axes2 = LScene(lg2[1,3], show_axis=false)
+            axes2 = LScene(lg3[1,1], show_axis=false)
         end
         Hippocampus.plot_pillars!(axes2;floor_offset=floor_offset)
         #if do_unfold_pillars
@@ -371,8 +375,9 @@ function plot_conjunctions_new(jm::Hippocampus.JointMap, vpc::Hippocampus.ViewPl
             Hippocampus.plotmesh!(axes2, mmf, color=mazecolor,indicate_north=false,hide_ceiling=true, showsegments=false,floor_offset=floor_offset-1)
         end
         Hippocampus.plotmesh!(axes2, mmf, color=Z_maze, alpha=alpha, indicate_north=false,hide_ceiling=true, showsegments=showsegments, segmentcolor=segmentcolor, floor_offset=floor_offset, show_boundaries=show_maze_boundaries)
-        lg3 = GridLayout(fig[3,2])
-        ax3 = Axis(lg3[1,1], aspect=1)
+        lg4 = GridLayout(lg3[2,1:2])
+        rowsize!(lg3, 2, Relative(0.6))
+        ax3 = Axis(lg4[1,1], aspect=1)
         viz!(ax3, m_floor;color=:lightgray)
         hidedecorations!(ax3)
         hidespines!(ax3)
@@ -382,7 +387,7 @@ function plot_conjunctions_new(jm::Hippocampus.JointMap, vpc::Hippocampus.ViewPl
         mcolor[isnan.(mcolor)] .= 0.0
         viz!(ax3, m_floor, color=mcolor,alpha=malpha,colormap=colormap)
         λmin,λmax =  extrema(filter(isfinite, mcolor))
-        cb2 = Colorbar(lg3[1,2], colorrange=(λmin, λmax), colormap=colormap, label="Firing rate [Hz]",
+        cb2 = Colorbar(lg4[1,2], colorrange=(λmin, λmax), colormap=colormap, label="Firing rate [Hz]",
                             ticksvisible = true, ticklabelsvisible=true)
         cb2.alignmode = Mixed(right=0)
         #Label(fig[3,2,Left()], "peak: $(round(λmax, digits=1)) Hz", rotation=π/2)
@@ -390,7 +395,7 @@ function plot_conjunctions_new(jm::Hippocampus.JointMap, vpc::Hippocampus.ViewPl
         if do_unfold_pillars
             Hippocampus.plot_pillars!(ax3;floor_offset=0.7*3.11)
         end
-        #rowsize!(lg3, 2, Relative(0.4))
+
         ax4 = Axis(lg_stats[1,2])
         Label(lg_stats[1,2, TopLeft()], "E", padding=(0.0, 0, 10.0, 0.0))
         xx = [fill(1.0, length(X_place_nc));fill(2.0, length(pvc.λ_sub[spatial_field_idx,view_field_idx,:]))]
@@ -419,8 +424,8 @@ function plot_conjunctions_new(jm::Hippocampus.JointMap, vpc::Hippocampus.ViewPl
         #rowsize!(lg3, 3, 50)
         #rowsize!(lg3,1, Relative(0.6))
         #colsize!(fig.layout, 1, Relative(0.4))
-        rowsize!(fig.layout, 3, 80)
-        rowsize!(fig.layout, 4, 30)
+        #rowsize!(fig.layout, 2, 80)
+        rowsize!(fig.layout, 3, 30)
         ax4.yticklabelsvisible = false
         ax4.yticksvisible = false
         ax4.xlabel = "Firing rate [Hz]"
@@ -431,8 +436,11 @@ function plot_conjunctions_new(jm::Hippocampus.JointMap, vpc::Hippocampus.ViewPl
         #colgap!(fig.layout, 0)
 
         #Hippocampus.link_cameras_lscene([lscene1, lscene2])
-        lg_samples = GridLayout(fig[1:4,3])
+        lg_samples = GridLayout(fig[1:3,3])
+        colsize!(fig.layout, 1, Relative(0.5))
+        colsize!(fig.layout, 2, Relative(0.3))
         colsize!(fig.layout, 3, Relative(0.2))
+        rowsize!(fig.layout, 2, Aspect(2,1))
         Label(lg_samples[1,1,TopLeft()], "F")
         kwargs = filter(k->k[1]!=:colormap, kwargs)
         plot_remote_view_conjunctions!(lg_samples;show_activity=false, colormap=:rain, kwargs...)
