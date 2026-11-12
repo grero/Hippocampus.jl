@@ -160,7 +160,7 @@ function figure3(view_cells::Vector{String}, example_idx::Vector{<:Integer};kwar
     # plot this using GLMakie
     GLMakie.activate!()
     with_theme(plot_theme()) do
-        Hippocampus.plot_field_summary(Hippocampus.GazeResponseFields, view_cells, example_idx;hide_ceiling=true, indicate_north=false,show_points=true, show_boundaries=false, pointsize=2.5, floor_offset=0.0, do_unfold_maze=true, kwargs...)
+        Hippocampus.plot_field_summary(Hippocampus.GazeResponseFields, view_cells, example_idx;hide_ceiling=true, colorbar_below=true, indicate_north=false,show_points=true, show_boundaries=false, show_maze_boundaries=true, do_unfold_pillars=true, pointsize=2.5, floor_offset=0.0, do_unfold_maze=true, redo_clusters=true, _plot_theme=plot_theme, kwargs...)
     end
 end
 
