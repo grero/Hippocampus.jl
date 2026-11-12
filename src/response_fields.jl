@@ -1615,7 +1615,9 @@ function plot_field_summary(::Type{T}, celldirs::Vector{String},example_idx::Vec
         end
         # link cameras, mainly to keep the zoom factor the same
         if T <: Hippocampus.GazeResponseFieldsAll
-            Hippocampus.link_cameras_lscene(lscenes)
+            if !get(plot_kwargs, :do_unfold_pillars, false)
+                Hippocampus.link_cameras_lscene(lscenes)
+            end
         end
         # summary showing total number of fields and coverage
         lg3 = GridLayout(fig[2,1]) 
