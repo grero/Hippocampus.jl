@@ -142,12 +142,13 @@ end
 function figure2(;colormap=:viridis, kwargs...)
     place_selective_cells = readlines(open(joinpath(@__DIR__, "..","data","place_selective_cells.txt")))
     place_cells = readlines(open(joinpath(@__DIR__, "..","data","place_cells.txt")))
-    non_place_cell_idx = findfirst(in(setdiff(place_selective_cells, place_cells)), place_selective_cells)
+    non_place_cell_idx = findall(in(setdiff(place_selective_cells, place_cells)), place_selective_cells)
     pidx = [4,65]
-    append!(pidx, [17,46, 97])
-    append!(pidx, [25, 77, 103])
+    append!(pidx, [17])
+    #append!(pidx, [17,46, 97])
+    #append!(pidx, [25, 77, 103])
     place_idx = findall(in(place_cells), place_selective_cells)[pidx]
-    figure2(place_selective_cells, [non_place_cell_idx;place_idx];colormap=colormap, figsize=(800,1500), kwargs...)
+    figure2(place_selective_cells, [non_place_cell_idx[2:2];place_idx];colormap=colormap, figsize=(800,1500), kwargs...)
 end
 
 function figure2(spatial_cells::Vector{String},example_idx::Vector{Int64};kwargs...)
