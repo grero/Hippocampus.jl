@@ -1604,7 +1604,14 @@ function plot_field_summary(::Type{T}, celldirs::Vector{String},example_idx::Vec
             ax2.leftspinevisible = false
             ax2.rightspinevisible = false 
             ax2.xlabel = "SIC"
-            rowsize!(lg12, 1, Relative(0.9))
+            #rowsize!(lg12, 1, Relative(0.5))
+            if get(plot_kwargs, :colorbar_below, false)
+                rowsize!(lg12, 3, 25)
+                rowsize!(lg12, 4, 25)
+            else
+                rowsize!(lg12, 2, 25)
+                rowsize!(lg12, 3, 25)
+            end
         end
         # link cameras, mainly to keep the zoom factor the same
         if T <: Hippocampus.GazeResponseFieldsAll
