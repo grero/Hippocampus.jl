@@ -1571,7 +1571,9 @@ function plot_field_summary(::Type{T}, celldirs::Vector{String},example_idx::Vec
             lg12 = GridLayout(lg1[1,1])
             show_points = T <: Hippocampus.GazeResponseFields
             show_boundaries = !show_points
-            lscene = Hippocampus.plot_response_fields!(lg12, rfs;filter_spurious=true, colorbar_below=true, colormap=:jet, show_points=show_points, show_boundaries=show_boundaries, plot_kwargs...)
+            show_cluster_size_ylabel = (cc == 1)
+            label_pillars_and_walls = (rr==1)
+            lscene = plot_response_fields!(lg12, rfs;filter_spurious=true, colorbar_below=true, colormap=:jet, show_points=show_points, show_boundaries=show_boundaries, show_cluster_size_ylabel=show_cluster_size_ylabel, label_pillars_and_walls=label_pillars_and_walls, plot_kwargs...)
             push!(lscenes, lscene)
             # show SIC distribution
             #lg2 = GridLayout(fig[1,2])
