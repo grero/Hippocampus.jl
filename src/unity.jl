@@ -2046,7 +2046,7 @@ function plot_trajectory_lengths(args...;kwargs...)
     end
 end
 
-function plot_trajectories!(lg, udata::UnityData)
+function plot_trajectories!(lg, udata::UnityData;markersize=40)
     nt = numtrials(udata)
     trajectories = Dict{Tuple{Int64, Int64}, Vector{Vector{Tuple{Float64,Float64}}}}()
     prev_posterid = 0
@@ -2069,15 +2069,19 @@ function plot_trajectories!(lg, udata::UnityData)
     # hard code 5 rows 6 columns
     _keys = collect(keys(trajectories))
     m_floor = floor_topology3() 
-    axes = [Axis(lg[i,j],aspect=1) for i in 1:5 for j in 1:6]
-    hidedecorations!.(axes)
-    hidespines!.(axes)
+    #axes = [Axis(lg[i,j],aspect=1) for i in 1:5 for j in 1:6]
+    #axes = [Axis(lg[i,j],aspect=1) for i in 1:6 for j in 1:6]
+    #hidedecorations!.(axes)
+    #hidespines!.(axes)
     sort!(_keys)
     for k in _keys
         if (0 in k) || (k[1]==k[2])
             continue
         end
-        ax = axes[findfirst(ij->ij==k, paridx)]
+        #ax = axes[findfirst(ij->ij==k, paridx)]
+        ax = Axis(lg[6-k[1]+1, k[2]], aspect=1)
+        hidedecorations!(ax)
+        hidespines!(ax)
         viz!(ax, m_floor, color=:lightgray)
         for v in trajectories[k]
             lines!(ax, Point2f.(v),color=:black)
@@ -2091,6 +2095,23 @@ function plot_trajectories!(lg, udata::UnityData)
     for i in 1:5
         colgap!(lg, i, 5)
     end
+    imgs = [load(poster_img[nn]) for nn in Hippocampus.poster_names]
+    for (ii, img) in enumerate(imgs)
+        axb = Axis(lg[7,ii])
+        axb.alignmode = Mixed(bottom=0)
+        scatter!(axb, [1], [0.0], marker=img, markersize=markersize)
+        hidedecorations!(axb)
+        hidespines!(axb)
+        axl = Axis(lg[6-ii+1, 0])
+        axl.alignmode = Mixed(right=0)
+        hidedecorations!(axl)
+        hidespines!(axl)
+        scatter!(axl, [1], [0.0], marker=img, markersize=markersize)
+    end
+    rowsize!(lg, 7, 60)
+    colsize!(lg, 0, 60)
+    colgap!(lg, 0, 0)
+    rowgap!(lg, 6, 0)
 end
 
 function plot_trajectories(udata::UnityData)
