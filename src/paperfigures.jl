@@ -604,7 +604,7 @@ function plot_landmark_cells(;kwargs...)
     plot_landmark_cells(view_cells;kwargs...)
 end
 
-function plot_summary_figure(;)
+function plot_summary_figure(;_plot_theme=plot_theme, figsize=(700,400), colsize=250)
     place_selective_cells = readlines(open(joinpath(@__DIR__,"..","data/place_selective_cells.txt")))
     view_selective_cells = readlines(open(joinpath(@__DIR__,"..","data/view_selective_cells.txt")))
     place_cells = readlines(open(joinpath(@__DIR__, "..", "data","place_cells.txt")));
@@ -612,7 +612,7 @@ function plot_summary_figure(;)
             readlines(fid)
     end
     place_and_view_cells = intersect(place_cells, view_cells)
-    place_view_conjunctions = get_conjunctive_cells(place_cells, view_cells;pv_threshold=0.001, min_non_covered_ratio=2.0)
+    place_view_conjunctions = Hippocampus.get_conjunctive_cells(place_cells, view_cells;pv_threshold=0.001, min_non_covered_ratio=2.0)
     directed_place_cells= readlines(open(joinpath(@__DIR__, "..", "data/place_cells_with_oriented_fields.txt")))
     landmark_data = get_landmark_cells(view_cells)
     goal_cells = landmark_data["landmark_cells"]
@@ -626,7 +626,7 @@ function plot_summary_figure(;)
                   :place_cells => "Place cells",
                   :directed_place_cells=>"Directional place cells",
                   :place_view_conjunctions=>"PV conjunction",
-                  :goal_cells=>"Posster ID cells")
+                  :goal_cells=>"Landmark cells")
 
     colors = [:steelblue1, :mediumpurple, :tan1, :palegreen3, :gold, :tomato]
     node_colors = Dict(k=>v for (k,v) in zip(keys(sets), colors))
@@ -639,13 +639,13 @@ function plot_summary_figure(;)
                         :directed_place_cells => :salmon,
                         :goal_cells => :mediumpurple)
 
-    with_theme(plot_theme()) do 
-        fig = Figure(size=(700,400))
+    with_theme(_plot_theme()) do 
+        fig = Figure(size=figsize)
         lg1 = GridLayout(fig[1,1])
         ax1 = Axis(lg1[1,1], alignmode=Outside())
         barplot!(ax1, [1:8;], length.([place_selective_cells, place_cells, view_selective_cells, view_cells,place_and_view_cells, place_view_conjunctions, directed_place_cells,goal_cells ]),
                               color=[node_colors[k] for k in [:place_selective_cells, :place_cells, :view_selective_cells, :view_cells, :place_and_view_cells, :place_view_conjunctions, :directed_place_cells, :goal_cells]])
-        ax1.xticks = ([1:8;], ["Place selective", "Place", "View selective", "View", "Place and view", "Place and view conj","Directed place field","Poster ID"])
+        ax1.xticks = ([1:8;], ["Place selective", "Place cell", "View selective", "View cell", "Place and view", "Place and view conj","Directed place field","Object"])
         ax1.xticklabelrotation = -π/6
         ax1.ylabel = "Number or cells"
         lg2 = GridLayout(fig[1,2])
@@ -656,8 +656,9 @@ function plot_summary_figure(;)
                                                                                                                            place_view_conj_color=node_colors[:place_view_conjunctions],
                                                                                                                            place_with_directed_fields_color=node_colors[:directed_place_cells],
                                                                                                                            landmark_color=node_colors[:goal_cells])
+        Label(lg2[1,1,Top()], "Total number of cells: 364")
         #colsize!(lg2, 1, Aspect(1,1))
-        colsize!(fig.layout, 1, 250)
+        colsize!(fig.layout, 1, colsize)
         fig
     end
 end
