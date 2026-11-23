@@ -503,7 +503,7 @@ function analyze_landmark_cells(view_cells::Vector{String})
     ll = length.(intersect.(landmark_data["cue_poster_pref"], vv))
 end
 
-function plot_landmark_cells(view_cells::Vector{String};redo=false)
+function plot_landmark_cells(view_cells::Vector{String};redo=false, _plot_theme=plot_theme, figsize=(989, 653))
     # TODO: Separate into pure goal cells, i.e where the all view fields overlap with preferred posters
     h = zero(UInt32)
     for vc in view_cells
@@ -555,8 +555,8 @@ function plot_landmark_cells(view_cells::Vector{String};redo=false)
         Hippocampus.find_poster_view_intersection(nshuffles=1000,nrefinements=(p=3,g=2),smooth=true, smoothing_method=:laplace, α=0.1, niter=50, redo=fname->false, min_speed=1.0, min_place_obs=5, min_view_obs=5, min_place_duration=0.05, min_view_duration=0.02,trial_start=2, pv_threshold=0.01)
     end
     imgs = [load(Hippocampus.poster_img[nn]) for nn in Hippocampus.poster_names]
-    with_theme(plot_theme()) do
-        fig = Figure(size=(975,442))
+    with_theme(_plot_theme()) do
+        fig = Figure(size=figsize)
         lg1 = GridLayout(fig[1,1])
         ax1 = Axis(lg1[1,1])
         boxcolors = fill(parse(Colorant, :lightgray), 6)
@@ -583,13 +583,13 @@ function plot_landmark_cells(view_cells::Vector{String};redo=false)
         colors = fill(:lightgray, 4)
         colors[end] = :cornflowerblue
         barplot!(ax3, [1:3;3], length.([view_cells,poster_selective_view_cells, landmark_cells, landmark_only_idx]),color=colors, direction=:x)
-        ax3.yticks = ([1:3;], ["View field","Poster view", "Landmark"])
+        ax3.yticks = ([1:3;], ["View field","Poster view", "Object"])
         ax3.xlabel = "Number of cells"
         Label(lg1[3,1,TopLeft()], "C")
         rowsize!(lg1, 3, Relative(0.25))
         # now show the view fields
         lg2 = GridLayout(fig[1,2])
-        Hippocampus.plot_response_fields!(lg2, rf_gaze;colormap=:jet, indicate_north=false, hide_ceiling=true, floor_offset=0)
+        Hippocampus.plot_response_fields!(lg2, rf_gaze;colormap=:jet, showsegments=false, indicate_north=false, hide_ceiling=true, floor_offset=0,do_unfold_maze=true, do_unfold_pillars=true, show_boundaries=true, arrangement=:vertical, label_pillars_and_walls=true, indicate_poster_locations=true)
         Label(fig[1,1, TopLeft()], "A")
         colsize!(fig.layout, 1, Relative(0.4))
         Label(fig[1,2, TopLeft()], "B")
