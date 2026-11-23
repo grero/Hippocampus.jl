@@ -774,7 +774,7 @@ function plot_venn_diagram_summary(;kwargs...)
             readlines(fid)
     end
     place_and_view_cells = intersect(place_cells, view_cells)
-    place_and_view_conjunctive_cells = PaperFigures.get_conjunctive_cells(place_cells, view_cells)
+    place_and_view_conjunctive_cells = Hippocampus.get_conjunctive_cells(place_cells, view_cells)
     poster_selective_cells = get_poster_selective_cells(view_cells)
     landmark_data = get_landmark_cells(view_cells)
     landmark_cells = landmark_data["landmark_cells"]
