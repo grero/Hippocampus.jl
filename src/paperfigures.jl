@@ -336,25 +336,25 @@ function plot_trajectory_time(args...;kwargs...)
     end
 end
 
-function plot_directional_place_fields(;use_pie_chart=false, colormap=:jet)     
+function plot_directional_place_fields(;use_pie_chart=false, colormap=:jet,_plot_theme=plot_theme, figsize=(550, 429))     
     place_cells = readlines(open(joinpath(@__DIR__, "..", "data","place_cells.txt")));
     place_cells_width_directed_fields = readlines(open(joinpath(@__DIR__, "..","data/place_cells_with_oriented_fields.txt")))
     # place_cells_width_directed_fields[13]
     kwargs = (only_full_traversal=true, nshuffles=1000, nrefinements=(p=3,g=2), min_speed=1.0, trial_start=2, smooth=true, smoothing_method=:laplace, α=0.1, niter=50, min_place_obs=5, min_view_obs=5, min_place_duration=0.05, min_view_duration=0.02, pv_threshold=0.001, redo=fname->false,colormap=colormap)
     celldir = "/Volumes/Hippocampus/Data/picasso-misc/20180727/session01/array03/channel086/cell01"
-    with_theme(plot_theme()) do
-        fig = Figure(size=(550,429))
+    with_theme(_plot_theme()) do
+        fig = Figure(size=figsize)
         lg1 = GridLayout(fig[1,1])
         lg2 = GridLayout(fig[2,1])
         lg22 = GridLayout(lg2[1,1])
         rowsize!(fig.layout, 1, Relative(0.6))
         Hippocampus.plot_field_direction_tuning!(lg1, Hippocampus.MajorAxisDirectionTuning, celldir, nothing;start_label='A', use_boxplot=false, kwargs...)
         Hippocampus.plot_field_direction_summary!(lg22, Hippocampus.MajorAxisDirectionTuning, place_cells_width_directed_fields) 
-        colsize!(lg22, 1, Aspect(1,1))
-        Label(lg22[1,1, TopLeft()], "E")
-        lg21 = GridLayout(lg2[1,2], alignmode=Outside())
+        #colsize!(lg22, 1, Aspect(1,1))
+        Label(lg2[1,1, TopLeft()], "E")
+        #lg21 = GridLayout(lg2[1,2], alignmode=Outside())
         if use_pie_chart
-            axp = Axis(lg21[1,1], aspect=1)
+            axp = Axis(lg2[1,3], aspect=1)
             pie!(axp, [length(setdiff(place_cells, place_cells_width_directed_fields)), length(place_cells_width_directed_fields)],
                         color=[:lightgray, :mediumpurple],offset_radius=0.05
                         )
@@ -362,21 +362,22 @@ function plot_directional_place_fields(;use_pie_chart=false, colormap=:jet)
             hidespines!(axp)
         else
             # normal bar plot
-            axp = Axis(lg21[1,1], alignmode=Inside())
+            axp = Axis(lg2[1,2], alignmode=Inside())
             @show length.([place_cells, place_cells_width_directed_fields])
             barplot!(axp, [1:2;], length.([place_cells, place_cells_width_directed_fields]), color=[:lightgray, :mediumpurple])
-            axp.xticks = ([1,2], ["All", "Dir"])
-            axp.xticklabelrotation = 0 
+            axp.xticks = ([1,2], ["All place", "Dir"])
+            axp.xticklabelrotation = -π/6 
             axp.ylabel = "Num cells"
         end
-        Label(lg21[1,1,TopLeft()], "F", padding=(0,20,0,0))
-        lgv = GridLayout(lg21[1,2],alignmode=Inside())
-        Label(lg21[1,2,TopLeft()], "G",padding=(0,20,0,0))
-        plot_place_cell_poster_proximity!(lgv,;color=[:lightgray, :mediumpurple])
+        Label(lg2[1,2,TopLeft()], "F", padding=(0,20,0,0))
+        #lgv = GridLayout(lg21[1,2],alignmode=Inside())
+        plot_place_cell_poster_proximity!(lg2,;offset=2, color=[:lightgray, :mediumpurple])
+        Label(lg2[1,3,TopLeft()], "G",padding=(0,20,0,0))
         # TODO: Add view cell interaction here?
         # we would need to show 
-        colsize!(lg21, 2, Relative(0.6))
-        colsize!(lg2, 2, 250)
+        colsize!(lg2, 1, Relative(0.6))
+        colsize!(lg2, 2, 70)
+        #colsize!(lg2, 2, 250)
         fig
     end
 end
