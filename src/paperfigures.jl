@@ -785,7 +785,7 @@ function plot_venn_diagram_summary(;kwargs...)
     # another subset has directed place fields
     # another subset is goal cells
     plot_venn_diagram_summary(place_cells, view_cells, place_cells_width_directed_fields, place_and_view_conjunctive_cells,
-                              landmark_cells)
+                              landmark_cells;kwargs...)
 end
 
 function plot_venn_diagram_summary!(lg, place_cells, view_cells, place_cells_width_directed_fields,
@@ -795,7 +795,7 @@ function plot_venn_diagram_summary!(lg, place_cells, view_cells, place_cells_wid
                                                                                     place_view_conj_color=Cycled(4),
                                                                                     place_with_directed_fields_color=Cycled(5),
                                                                                     landmark_color=Cycled(6),
-                                                                                    intersection_color=Cycled(7))
+                                                                                    intersection_color=Cycled(7),kwargs...)
     place_and_view_cells = intersect(place_cells, view_cells)
     directional_place_and_view_cells = intersect(view_cells, place_cells_width_directed_fields)
     landmark_place_cells = intersect(place_cells, landmark_cells)
