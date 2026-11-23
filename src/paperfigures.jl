@@ -722,7 +722,7 @@ function plot_graph(sets;kwargs...)
     end
 end
 
-function plot_place_cell_poster_proximity!(lg;kwargs...)
+function plot_place_cell_poster_proximity!(lg;offset=0, kwargs...)
     place_cells = readlines(open(joinpath(@__DIR__, "..", "data","place_cells.txt")));
     directed_place_cells= readlines(open(joinpath(@__DIR__, "..", "data/place_cells_with_oriented_fields.txt")))
 
@@ -744,7 +744,7 @@ function plot_place_cell_poster_proximity!(lg;kwargs...)
     elseif pv < 0.05
         marker = "*" 
     end
-    ax = Axis(lg[1,1])
+    ax = Axis(lg[1,offset+1],alignmode=Inside())
     xx = [fill(1, length(pidx));fill(2, length(qidx))]
     yy = [poster_dist_min[pidx];poster_dist_min[qidx]]
     use_colors = get(kwargs, :color, [:gray for _ in 1:2])
@@ -754,7 +754,7 @@ function plot_place_cell_poster_proximity!(lg;kwargs...)
     ym = maximum(poster_dist_min) + 0.6*(maximum(poster_dist_min) - minimum(poster_dist_min))
     ylims!(ax, -0.5, ym)
     ax.xticks = ([1,2], ["Non-dir","Dir"])
-    ax.xticklabelrotation = 0 
+    ax.xticklabelrotation = -π/6 
     ax.ylabel = "Poster dist"
 end
 
