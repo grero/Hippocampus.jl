@@ -842,9 +842,9 @@ function plot_venn_diagram_summary!(lg, place_cells, view_cells, place_cells_wid
     # legend
 end
 
-function plot_venn_diagram_summary(args...)
-    with_theme(plot_theme()) do
-        fig = Figure()
+function plot_venn_diagram_summary(args...;_plot_theme=plot_theme, figsize=(800,600))
+    with_theme(_plot_theme()) do
+        fig = Figure(size=figsize)
         lg = GridLayout(fig[1,1])
         plot_venn_diagram_summary!(lg, args...)
         fig
