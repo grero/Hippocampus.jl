@@ -767,7 +767,7 @@ function plot_place_cell_poster_proximity(;kwargs...)
     end
 end
 
-function plot_venn_diagram_summary()
+function plot_venn_diagram_summary(;kwargs...)
     place_cells = readlines(open(joinpath(@__DIR__, "..", "data","place_cells.txt")));
     place_cells_width_directed_fields = readlines(open(joinpath(@__DIR__, "..","data/place_cells_with_oriented_fields.txt")))
     view_cells = open("/Users/roger/Documents/programming/julia/Hippocampus/data/view_cells.txt") do fid
