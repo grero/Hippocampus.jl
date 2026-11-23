@@ -930,7 +930,7 @@ function plot_remote_view_conjunctions!(lg::GridLayout;kwargs...)
     view_cells = open("/Users/roger/Documents/programming/julia/Hippocampus/data/view_cells.txt") do fid
        readlines(fid)
        end
-    place_and_view_conjunctive_cells = get_conjunctive_cells(place_cells, view_cells;redo=false,pv_threshold=0.001, min_non_covered_ratio=2.0)
+    place_and_view_conjunctive_cells = Hippocampus.get_conjunctive_cells(place_cells, view_cells;redo=false,pv_threshold=0.001, min_non_covered_ratio=2.0)
     cellidx = [44, 53,62]
     clusteridx = [[CartesianIndex{2}(3,1)], [CartesianIndex{2}(3,1)], [CartesianIndex{2}(3,2)]]
 
