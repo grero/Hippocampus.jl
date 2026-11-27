@@ -1845,7 +1845,7 @@ function plot_field_direction_tuning(args...;_plot_theme=plot_theme, figsize=(70
     end
 end
 
-function plot_field_direction_summary!(lg, ::Type{MajorAxisDirectionTuning}, celldirs::Vector{String})
+function plot_field_direction_summary!(lg, ::Type{MajorAxisDirectionTuning}, celldirs::Vector{String};colorbar_below=true)
     v = Vector{Matrix{Float64}}(undef, length(celldirs))
     cm = Vector{Matrix{Float64}}(undef, length(celldirs))
     ms = Vector{Vector{Float64}}(undef, length(celldirs))
@@ -1867,7 +1867,12 @@ function plot_field_direction_summary!(lg, ::Type{MajorAxisDirectionTuning}, cel
     vv = Point2f.(eachcol(reduce(hcat, v)))
     mms = reduce(vcat, ms)
     arrows2d!(ax, pp, vv, color=mms)
-    Colorbar(lg[1,2],colorrange=extrema(mms),label="Field size")
+    if colorbar_below
+        Colorbar(lg[2,1],colorrange=extrema(mms),label="Field size",vertical=false, flipaxis=false) 
+    else
+        cb = Colorbar(lg[1,2],colorrange=extrema(mms),label="Field size")
+        cb.alignmode = Mixed(right=0)
+    end
     hidedecorations!(ax)
     hidespines!(ax)
 end
