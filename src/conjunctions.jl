@@ -1605,6 +1605,7 @@ function plot_response_fields!(lg::GridLayout, pvc::AbstractFieldConjunctions;pv
     isidx = findall(sidx)
     plot_response_fields!(lg, pvc,isidx;kwargs...)
 end
+
 function plot_response_fields!(lg::GridLayout, pvc::AbstractFieldConjunctions,clusteridx::Vector{CartesianIndex{2}};kwargs...)
     plot_response_fields!(lg, pvc.spatial_fields, pvc.view_fields;clusteridx=clusteridx, kwargs...)
 end
