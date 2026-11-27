@@ -1772,11 +1772,11 @@ function plot_field_direction_tuning!(lg, mdt::MajorAxisDirectionTuning, rf_spat
         else
             show_titles = true
         end
-        plot_field_direction_tuning!(_lg, mdt, rf_spatial,jm,i;label=label, show_titles=show_titles, kwargs...)
+        plot_field_direction_tuning!(_lg, mdt, rf_spatial,jm,i;label=label, show_titles=show_titles, show_distr_ylabel=false, kwargs...)
     end
 end
 
-function plot_field_direction_tuning!(lg, mdt::MajorAxisDirectionTuning, rf_spatial::SpatialResponseFields, jm::JointMap,idx::Integer;_plot_theme=plot_theme, show_titles=true, label=["A","B"], use_boxplot=true, kwargs...)
+function plot_field_direction_tuning!(lg, mdt::MajorAxisDirectionTuning, rf_spatial::SpatialResponseFields, jm::JointMap,idx::Integer;_plot_theme=plot_theme, show_titles=true, label=["A","B"], use_boxplot=true, show_distr_ylabel=true, kwargs...)
     nrefinements = rf_spatial.args[:nrefinements] 
     m_floor = Shadow("xy")(floor_topology3(;nrefinements=nrefinements.p));
     v = mdt.v
@@ -1832,7 +1832,9 @@ function plot_field_direction_tuning!(lg, mdt::MajorAxisDirectionTuning, rf_spat
     ax4.yaxisposition = :right
     ax4.leftspinevisible = false
     ax4.rightspinevisible = true
-    ax4.ylabel = "Forward - reverse"
+    if show_distr_ylabel
+        ax4.ylabel = "Forward - reverse"
+    end
     colsize!(lg, 5, 50)
 end
 
