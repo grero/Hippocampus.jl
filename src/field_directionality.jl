@@ -1774,6 +1774,7 @@ function plot_field_direction_tuning!(lg, mdt::MajorAxisDirectionTuning, rf_spat
         end
         plot_field_direction_tuning!(_lg, mdt, rf_spatial,jm,i;label=label, show_titles=show_titles, show_distr_ylabel=false, kwargs...)
     end
+    Label(lg[1:length(lgs), 2], "Forward - reverse", rotation=π/2, tellheight=false)
 end
 
 function plot_field_direction_tuning!(lg, mdt::MajorAxisDirectionTuning, rf_spatial::SpatialResponseFields, jm::JointMap,idx::Integer;_plot_theme=plot_theme, show_titles=true, label=["A","B"], use_boxplot=true, show_distr_ylabel=true, kwargs...)
