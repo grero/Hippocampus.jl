@@ -2028,7 +2028,7 @@ function plot_directional_view(args...;plot_theme=theme_minimal(), kwargs...)
     end
 end
 
-function plot_direction_view_summary(;plot_theme=theme_minimal())
+function plot_direction_view_summary(;plot_theme=theme_minimal)
     place_cells_width_directed_fields = readlines(open(joinpath(@__DIR__, "..", "data","place_cells_with_oriented_fields.txt")))
     view_cells = readlines(open(joinpath(@__DIR__, "..", "data","view_cells.txt")))
     directional_view_cells = intersect(view_cells, place_cells_width_directed_fields)
@@ -2061,7 +2061,7 @@ function plot_direction_view_summary(;plot_theme=theme_minimal())
         Z[i2+1,i1+1] += 1
     end
     Z[1,1] = NaN # exclude (0,0)
-    with_theme(plot_theme) do
+    with_theme(plot_theme()) do
         fig = Figure(size=(590,280))
         lg1 = GridLayout(fig[1,1])
         plot_directional_view!(lg1, directional_view_cells[cidx[1]],1;nrefinements=(p=3,g=2),smooth=true, smoothing_method=:laplace, α=0.1, niter_spatial=50, niter_gaze=25, redo=fname->false, min_speed=1.0, min_place_obs=5, min_view_obs=5, min_place_duration=0.05, min_view_duration=0.02,trial_start=2, pv_threshold=0.001, nshuffles=1000, do_unfold_maze=true,colormap=:rain)
