@@ -1877,8 +1877,8 @@ function plot_field_direction_summary!(lg, ::Type{MajorAxisDirectionTuning}, cel
     hidespines!(ax)
 end
 
-function plot_field_direction_summary(::Type{MajorAxisDirectionTuning}, celldirs::Vector{String})
-    with_theme(plot_theme) do
+function plot_field_direction_summary(::Type{MajorAxisDirectionTuning}, celldirs::Vector{String};_plot_theme=plot_theme)
+    with_theme(_plot_theme()) do
         fig = Figure()
         lg = GridLayout(fig[1,1])
         plot_field_direction_summary!(lg, MajorAxisDirectionTuning, celldirs)
