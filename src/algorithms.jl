@@ -228,7 +228,6 @@ function compute_skaggs_sic(::Type{T}, nshuffles::Integer;load_only=fname->false
         sp = Spiketrain()
         sp_r = RandomlyShiftedSpiketrains(;nshifts=nshuffles, rseed=rseed, kwargs...)
 
-        jm = JointMap(;use_trials=use_trials, kwargs...)
         unity_gaze_data = cd(DPHT.process_level("session")) do
             UnityRaytraceData(raytrace_fname="unityfile_eyelink_new.csv";redo=redo)
         end
@@ -236,70 +235,82 @@ function compute_skaggs_sic(::Type{T}, nshuffles::Integer;load_only=fname->false
             JointOccupancy(;redo=redo, kwargs...)
         end
         jocc_filtered = JointFilteredOccupancy(jocc, unity_gaze_data;redo=redo,kwargs...)
-        vpvrpb = ViewAndPlaceRepresentationNew(sp,rp,unity_gaze_data;redo=redo,kwargs...)
-        jmb = JointMap(vpvrpb, jocc, jocc_filtered;use_trials=use_trials)
-        jmb_fname = DPHT.filename(JointMap;use_trials=use_trials, kwargs...)
-        save_jld2(jmb,jmb_fname)
-        sic = zeros(nshuffles)
-        if T <: JointInformationContent
-            if smooth
-                if smoothing_method == :laplace
-                     jml = Hippocampus.JointSmoothedMap(jm;method=:laplace, α=args[:α], niter=args[:niter])
-                     sic0 = compute_skaggs_sic(jml)
-                else
-                    error("Only laplace smoothing is implemented for joint maps")
-                end
-            else
-                sic0 = compute_skaggs_sic(jm)
-            end
-        else
-            mm = get_mesh(T,args[:nrefinements])
-            spmb = maptype(T)(jmb,mm)
-            if smooth
-                if smoothing_method == :gaussian
-                    dmatrix = distancematrix(mm)
-                    smg = SmoothedMap(spmb;method=:gaussian, dmatrix=dmatrix, kwargs...)
-                else
-                    smoothing_method = :laplace
-                    Ls = get_normalize_laplacian(mm)
-                    smg = SmoothedMap(spmb;method=:laplace, Ls=Ls, kwargs...)
-                end
-                sic0 = compute_skaggs_sic(smg)
-            else
-                sic0 = compute_skaggs_sic(spmb)
-            end
-        end
-        @showprogress "Computing sic...." offset=prog_offset for (i,sptrain) in enumerate(eachcol(sp_r.timestamps))
-            vpvrp = ViewAndPlaceRepresentationNew(sptrain/1000.0,rp,unity_gaze_data;kwargs...)
-            jm = JointMap(vpvrp, jocc, jocc_filtered;use_trials=use_trials)
-            if T <: JointInformationContent
-                if smooth
-                    if smoothing_method == :laplace
-                        jml = Hippocampus.JointSmoothedMap(jm;method=:laplace, α=args[:α], niter=args[:niter])
-                        sic[i]= compute_skaggs_sic(jml)
-                    end
-                else
-                    sic[i] = compute_skaggs_sic(jm)
-                end
-            else
-                spm = maptype(T)(jm,mm)
-                if smooth
-                    if smoothing_method == :gaussian
-                        smg = SmoothedMap(spm;method=:gaussian, dmatrix=dmatrix, kwargs...)
-                    else
-                        smg = SmoothedMap(spm;method=:laplace, Ls=Ls, kwargs...)
-                    end
-                    sic[i] = compute_skaggs_sic(smg)
-                else
-                    sic[i] = compute_skaggs_sic(spm)
-                end
-            end
-        end
-        sicobj = T(sic,sic0, args)
+        #jmb = JointMap(vpvrpb, jocc, jocc_filtered;use_trials=use_trials)
+        #jmb_fname = DPHT.filename(JointMap;use_trials=use_trials, kwargs...)
+        #save_jld2(jmb,jmb_fname)
+        sicobj = compute_skaggs_sic(T, sp, sp_r, jocc, jocc_filtered, rp, unity_gaze_data, nshuffles,args;kwargs...)
         if do_save
             save_jld2(sicobj, fname)
         end
     end
+    sicobj
+end
+
+function compute_skaggs_sic(::Type{T}, sp::Spiketrain, sp_r::RandomlyShiftedSpiketrains, jocc::JointOccupancy, jocc_filtered::JointFilteredOccupancy, rp::RippleData, unity_gaze_data::UnityRaytraceData, args;load_only=fname->false, redo=fname->false, do_save=true, do_skip=fname->false,  prog_offset=0, rseed=UInt32(1234), use_trials=:all, kwargs...) where T <: AbstractInformationContent
+    nrefinements = get(args, :nrefinements, (p=3, g=2)) 
+    nshuffles = size(sp_r.timestamps,2)
+    trial_start = get(args, :trial_start, 2)
+    vpvrpb = ViewAndPlaceRepresentationNew(sp,rp,unity_gaze_data;redo=redo,trial_start=trial_start, kwargs...)
+    jmb = JointMap(vpvrpb, jocc, jocc_filtered;use_trials=use_trials)
+    sic = zeros(nshuffles)
+    smooth = get(args, :smooth, false)
+    smoothing_method = get(kwargs, :smoothing_method, :laplace)
+    if T <: JointInformationContent
+        if smooth
+            if smoothing_method == :laplace
+                    jml = Hippocampus.JointSmoothedMap(jmb;method=:laplace, α=args[:α], niter=args[:niter])
+                    sic0 = compute_skaggs_sic(jml)
+            else
+                error("Only laplace smoothing is implemented for joint maps")
+            end
+        else
+            sic0 = compute_skaggs_sic(jmb)
+        end
+    else
+        mm = get_mesh(T,nrefinements)
+        spmb = maptype(T)(jmb,mm)
+        if smooth
+            if smoothing_method == :gaussian
+                dmatrix = distancematrix(mm)
+                smg = SmoothedMap(spmb;method=:gaussian, dmatrix=dmatrix, kwargs...)
+            else
+                smoothing_method = :laplace
+                Ls = get_normalize_laplacian(mm)
+                smg = SmoothedMap(spmb;method=:laplace, Ls=Ls, kwargs...)
+            end
+            sic0 = compute_skaggs_sic(smg)
+        else
+            sic0 = compute_skaggs_sic(spmb)
+        end
+    end
+    @showprogress "Computing sic...." offset=prog_offset for (i,sptrain) in enumerate(eachcol(sp_r.timestamps))
+        vpvrp = ViewAndPlaceRepresentationNew(sptrain/1000.0,rp,unity_gaze_data;trial_start=trial_start, kwargs...)
+        jm = JointMap(vpvrp, jocc, jocc_filtered;use_trials=use_trials)
+        if T <: JointInformationContent
+            if smooth
+                if smoothing_method == :laplace
+                    jml = Hippocampus.JointSmoothedMap(jm;method=:laplace, α=args[:α], niter=args[:niter])
+                    sic[i]= compute_skaggs_sic(jml)
+                end
+            else
+                sic[i] = compute_skaggs_sic(jm)
+            end
+        else
+            spm = maptype(T)(jm,mm)
+            if smooth
+                if smoothing_method == :gaussian
+                    smg = SmoothedMap(spm;method=:gaussian, dmatrix=dmatrix, kwargs...)
+                else
+                    smg = SmoothedMap(spm;method=:laplace, Ls=Ls, kwargs...)
+                end
+                sic[i] = compute_skaggs_sic(smg)
+            else
+                sic[i] = compute_skaggs_sic(spm)
+            end
+        end
+    end
+    sicobj = T(sic,sic0, args)
+    
     sicobj
 end
 
