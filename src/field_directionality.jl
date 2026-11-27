@@ -1826,7 +1826,21 @@ function plot_field_direction_tuning!(lg, mdt::MajorAxisDirectionTuning, rf_spat
     else
         violin!(ax4, fill(1.0, length(q1)), q1-q2,color=:gray, show_median=true)
     end
-    scatter!(ax4, [1.0], [mean(λf) - mean(λr)], color=ccolors[idx])
+    Δλ = mean(λf) - mean(λr) 
+    scatter!(ax4, [1.0], [Δλ], color=ccolors[idx])
+    pv = searchsortedfirst(sort(q1-q2), Δλ)/length(q1)
+    @show pv
+    if pv < 0.01 || pv > 0.99
+        mm = "**"
+        if Δλ > 0
+            va = :bottom
+        else
+            va = :top
+        end
+        text!(1.0, Δλ, text=mm, align=(:center, va))
+        # adjust ylims
+        ax4.yautolimitmargin = (0.1f0,0.1f0)
+    end
     ax4.bottomspinevisible = false
     ax4.xticklabelsvisible = false
     ax4.xticksvisible = false
