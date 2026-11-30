@@ -64,15 +64,26 @@ end
 Parse full session name from behaviour unity files with format `session_x_DMYYYHHMM.txt`
 """
 function parse_session(fname::String)
+    parts = split(first(splitext(fname)), '_')
     ss = stat(fname)
     # everything in UTC
-    ct = unix2datetime(ss.ctime)
+    ct = ZonedDateTime(unix2datetime(ss.ctime), tz"UTC")
+    ct = astimezone(ct, localzone())
     y,m,d = yearmonthday(ct)
     ymd_str = "$d$m$y"
     if !occursin(ymd_str, fname)
-        error("Inconsistent date $ymd_str for $fname")
+        # assume that the year and the month is correct.
+        # the day is whatever is before that
+        my_str = "$m$y"
+        @show my_str
+        if !occursin(my_str, fname)
+            error("Inconsistent date $ymd_str for $fname")
+        else
+            idx = findfirst(my_str, parts[end])
+            d = parse(Int64, parts[end][1:first(idx)-1])
+            @show idx d
+        end
     end
-    parts = split(first(splitext(fname)), '_')
     session_nr = parse(Int64, parts[2])
     daystr = @sprintf "%d%02d%02d" y m d
     sessionstr = @sprintf "session%02d" session_nr
