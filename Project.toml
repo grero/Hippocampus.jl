@@ -82,6 +82,7 @@ StatUtils = "3d8592d6-65e1-5f96-8dec-2daa08481768"
 StatsBase = "2913bbd2-ae8a-5f71-8c99-4fb6c76f3a91"
 TOML = "fa267f1f-6049-4f14-aa54-33bafae1ed76"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+TimeZones = "f269a46b-ccf7-5d73-abea-4c690281aa53"
 Unitful = "1986cc42-f94f-5a68-af5c-568840ba703d"
 VennDiagrams = "647dde67-db76-47ab-8b79-9a723f7fdd84"
 WGLMakie = "276b4fcb-3e11-5398-bf8b-a0c2d153d008"
@@ -89,6 +90,11 @@ YAML = "ddb6d928-2868-570f-bddf-ab3f9cf99eb6"
 
 [weakdeps]
 RecurrentNetworkModels = "60024d2f-e447-450b-ab68-c236a8c9f1ce"
+
+[sources]
+ManifoldLearning = {path = "/Users/roger/.julia/dev/ManifoldLearning"}
+Meshes = {path = "/Users/roger/.julia/dev/Meshes"}
+VennDiagrams = {path = "/Users/roger/.julia/dev/VennDiagrams"}
 
 [extensions]
 GLMFitsLux = ["RecurrentNetworkModels"]
