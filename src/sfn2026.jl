@@ -307,13 +307,13 @@ function plot_conjunctions_new(jm::Hippocampus.JointMap, vpc::Hippocampus.ViewPl
         Label(lg1[1,1,TopLeft()], "A")
         lg1_1 = GridLayout(lg1[1,1])
         # view field
-        Hippocampus.plot_response_fields!(lg1_1, pvc.view_fields;colormap=colormap, hide_ceiling=true, indicate_north=false, floor_offset=floor_offset, showsegments=showsegments, segmentcolor=segmentcolor, show_colorbar=true, do_unfold_maze=do_unfold_maze, do_unfold_pillars=do_unfold_pillars, show_maze_boundaries=show_maze_boundaries)
+        Hippocampus.plot_response_fields!(lg1_1, pvc.view_fields;colormap=colormap, hide_ceiling=true, indicate_north=false, floor_offset=floor_offset, showsegments=showsegments, segmentcolor=segmentcolor, show_colorbar=true, do_unfold_maze=do_unfold_maze, do_unfold_pillars=do_unfold_pillars, show_maze_boundaries=show_maze_boundaries, show_points=true, show_boundaries=true, label_pillars_and_walls=true)
         λmin, λmax =  extrema(filter(isfinite, pvc.view_fields.λ))
         #Label(lg1[1,1,Top()], "peak: $(round(λmax, digits=1)) Hz")
         # place field
         lg1_2 = GridLayout(lg1[1,2])
         #Label(lg1[2,1,TopLeft()],"B")
-        Hippocampus.plot_response_fields!(lg1_2, pvc.spatial_fields;colormap=colormap, show_colorbar=true)
+        Hippocampus.plot_response_fields!(lg1_2, pvc.spatial_fields;colormap=colormap, show_colorbar=true, show_points=true, show_boundaries=true)
         λmin,λmax =  extrema(filter(isfinite, pvc.spatial_fields.λ))
         #Label(lg1[1,2,Top()], "peak: $(round(λmax, digits=1)) Hz", rotation=0)
         #rowsize!(lg1, 2, Aspect(1,1))
@@ -323,13 +323,14 @@ function plot_conjunctions_new(jm::Hippocampus.JointMap, vpc::Hippocampus.ViewPl
         # view conditioned on place
         lg2 = GridLayout(fig[2,1])
         Label(lg2[1,1,TopLeft()], "B")
+        Label(lg2[1,1:2, Top()], "View | place")
         if do_unfold_maze && do_unfold_pillars
-            axes1 = [Axis(lg2[1,i], aspect=1) for i in 1:2]
+            axes1 = [Axis(lg2[2,i], aspect=1) for i in 1:2]
             hidedecorations!.(axes1)
             hidespines!.(axes1)
             offset = 2
         else
-            axes1 = LScene(lg2[1,1], show_axis=false)
+            axes1 = LScene(lg2[2,1], show_axis=false)
             offset = 1
         end
 
@@ -347,13 +348,29 @@ function plot_conjunctions_new(jm::Hippocampus.JointMap, vpc::Hippocampus.ViewPl
         end
         Hippocampus.plotmesh!(axes1, mmf;color=:lightgray,indicate_north=false, hide_ceiling=true, showsegments=false,floor_offset=floor_offset,segmentcolor=segmentcolor, show_boundaries=false)
         Hippocampus.plotmesh!(axes1, mmf;color=λ_infield_view,alpha=α_view, colormap=colormap, indicate_north=false, hide_ceiling=true, showsegments=showsegments,floor_offset=floor_offset,segmentcolor=segmentcolor, show_boundaries=show_maze_boundaries)
+
+        # get the boundaries of the field
+        if isa(mmf, Hippocampus.UnfoldedMazeAndPillars)
+            bb,bparts = Hippocampus.find_boundary(mmf, pvc.view_fields.clusters[view_field_idx])
+            for (_bb,bp) in zip(bb, bparts)
+                if occursin("pillar",string(bp))
+                    ax = axes1[1]
+                else
+                    ax = axes1[2]
+                end
+                viz!(ax, _bb, color=:black, segmentsize=2.0)
+            end 
+        else
+            bb = Hippocampus.find_boundary(mmf, pvc.view_fields.clusters[view_field_idx])
+            viz!(axes1, bb, color=:black, segmentsize=2.0)
+        end
         λmin,λmax =  extrema(filter(isfinite, λ_infield_view))
-        cb = Colorbar(lg2[1,offset+1], colorrange=(λmin, λmax), colormap=colormap, label = "Firing rate [Hz]",
+        cb = Colorbar(lg2[2,offset+1], colorrange=(λmin, λmax), colormap=colormap, label = "Firing rate [Hz]",
                             ticklabelsvisible=true, ticksvisible=true)
         cb.alignmode = Mixed(right=0)
         #Label(fig[2,1,Top()], "peak: $(round(λmax, digits=1)) Hz")
-        lg5 = GridLayout(lg2[2,1:2])
-        rowsize!(lg2, 1, Relative(0.6))
+        lg5 = GridLayout(lg2[1,1:2])
+        rowsize!(lg2, 2, Relative(0.6))
         ax1 = Axis(lg5[1,1], aspect=1)
         hidedecorations!(ax1)
         hidespines!(ax1)
@@ -367,17 +384,30 @@ function plot_conjunctions_new(jm::Hippocampus.JointMap, vpc::Hippocampus.ViewPl
         alpha[non_covered_idx] .= 1.0
         alpha = fill(1.0, size(Z_floor)...)
         viz!(ax1, m_floor; color=Z_floor,alpha=alpha)
+        # show outlien
+        bb = Hippocampus.find_boundary(m_floor, vpc.spatial_fields.clusters[spatial_field_idx])
+        viz!(ax1, bb, color=:black, segmentsize=2)
+        #highlight place field again
+
         # distribution of conditional and joint firing rate
         #rowsize!(lg2,2,Relative(0.4))
         lg_stats = GridLayout(fig[3,1:2])
         ax2 = Axis(lg_stats[1,1])
 
         Label(lg_stats[1,1,TopLeft()], "C", padding=(0.0, 0.0, 10.0, 0.0))
-        xx = [fill(1.0, length(X_view_nc));fill(2.0, length(vpc.λ_sub[spatial_field_idx,view_field_idx,:]))]
         yy = [X_view_nc;vpc.λ_sub[spatial_field_idx,view_field_idx,:]]
         ss_vpc = vpc.λ_covered[spatial_field_idx, view_field_idx] > percentile(vpc.λ_sub[spatial_field_idx, view_field_idx,:], 97.5)
         ss_vp = μ_view_place > percentile(X_view_nc, 97.5)
-        cc = [fill(1, length(X_view_nc));fill(2, length(vpc.λ_sub[spatial_field_idx,view_field_idx,:]))]
+        if show_blue_distr
+            xx = [fill(1.0, length(X_view_nc));fill(2.0, length(vpc.λ_sub[spatial_field_idx,view_field_idx,:]))]
+            yy = [X_view_nc;vpc.λ_sub[spatial_field_idx,view_field_idx,:]]
+            cc = [fill(1, length(X_view_nc));fill(2, length(vpc.λ_sub[spatial_field_idx,view_field_idx,:]))]
+        else
+            xx = fill(2.0, length(vpc.λ_sub[spatial_field_idx,view_field_idx,:]))
+            yy = vpc.λ_sub[spatial_field_idx,view_field_idx,:]
+            cc = fill(2, length(vpc.λ_sub[spatial_field_idx,view_field_idx,:]))
+        end
+
 
         if distr_plot == :boxplot
             boxplot!(ax2, xx,yy, show_outliers=false,orientation=:horizontal, color=cc, colormap=[:royalblue, :gray25],show_notch=true)
@@ -394,9 +424,11 @@ function plot_conjunctions_new(jm::Hippocampus.JointMap, vpc::Hippocampus.ViewPl
         else
             marker_vp = :circle
         end
-        scatter!(ax2, [μ_view_place],[1.0], color=ccolors[view_field_idx], marker=marker_vp, label="Inside VF")
-        scatter!(ax2, [μ_view],[1.0], color=:seagreen, label="Original VF")
-        scatter!(ax2, [vpc.λ_covered[spatial_field_idx,view_field_idx]], [2.0], color=ccolors[spatial_field_idx], marker=marker_vpc, label="VF & PF")
+        if show_blue_distr
+            scatter!(ax2, [μ_view_place],[1.0], color=ccolors[view_field_idx], marker=marker_vp, label="Inside VF")
+            scatter!(ax2, [μ_view],[1.0], color=:seagreen, label="Original VF")
+        end
+        scatter!(ax2, [vpc.λ_covered[spatial_field_idx,view_field_idx]], [2.0], color=:blue, marker=marker_vpc, label="VF & PF")
         if ss_vpc
         end
         #rowsize!(lg2_1, 3, 50)
@@ -408,8 +440,13 @@ function plot_conjunctions_new(jm::Hippocampus.JointMap, vpc::Hippocampus.ViewPl
         # place conditioned on view
         lg3 = GridLayout(fig[2,2])
         Label(lg3[1,1,TopLeft()], "D")
+        Label(lg3[1,1:2,Top()], "Place | view", halign=:center, tellwidth=false)
         if do_unfold_maze && do_unfold_pillars
-            axes2 = [Axis(lg3[1,i], aspect=1) for i in 1:2]
+            if hide_pillars
+                axes2 = [(Axis(lg3[1,1:2], aspect=1))]
+            else
+                axes2 = [Axis(lg3[1,i], aspect=1) for i in 1:2]
+            end
             hidedecorations!.(axes2)
             hidespines!.(axes2)
             offset = 5 
@@ -427,9 +464,28 @@ function plot_conjunctions_new(jm::Hippocampus.JointMap, vpc::Hippocampus.ViewPl
         Z_maze[pvc.non_covered_idx[spatial_field_idx, view_field_idx]] .= parse(Colorant, :gray25)
         alpha[pvc.non_covered_idx[spatial_field_idx, view_field_idx]] .= 1.0
         if showsegments == false
-            Hippocampus.plotmesh!(axes2, mmf, color=mazecolor,indicate_north=false,hide_ceiling=true, showsegments=false,floor_offset=floor_offset-1)
+            Hippocampus.plotmesh!(axes2, mmf, color=mazecolor,indicate_north=false,hide_ceiling=true, showsegments=false,floor_offset=floor_offset-1, hide_pillars=hide_pillars)
         end
-        Hippocampus.plotmesh!(axes2, mmf, color=Z_maze, alpha=alpha, indicate_north=false,hide_ceiling=true, showsegments=showsegments, segmentcolor=segmentcolor, floor_offset=floor_offset, show_boundaries=show_maze_boundaries)
+        Hippocampus.plotmesh!(axes2, mmf, color=Z_maze, alpha=alpha, indicate_north=false,hide_ceiling=true, showsegments=showsegments, segmentcolor=segmentcolor, floor_offset=floor_offset, show_boundaries=show_maze_boundaries, hide_pillars=hide_pillars)
+        if isa(mmf, Hippocampus.UnfoldedMazeAndPillars)
+            bb,bp = Hippocampus.find_boundary(mmf, vpc.view_fields.clusters[view_field_idx])
+            for (_bb, _bp) in zip(bb, bp)
+                if occursin("pillar", string(_bp))
+                    if hide_pillars
+                        continue
+                    end
+                    ax = axes2[1]
+                else
+                    if hide_pillars
+                        ax = axes2[1]
+                    else
+                        ax = axes2[2]
+                    end
+                end
+                viz!(ax, _bb, color=:black, segmentsize=2)
+            end
+        end
+
         lg4 = GridLayout(lg3[2,1:2])
         rowsize!(lg3, 2, Relative(0.6))
         ax3 = Axis(lg4[1,1], aspect=1)
@@ -441,6 +497,8 @@ function plot_conjunctions_new(jm::Hippocampus.JointMap, vpc::Hippocampus.ViewPl
         malpha[isfinite.(mcolor)] .= 1.0
         mcolor[isnan.(mcolor)] .= 0.0
         viz!(ax3, m_floor, color=mcolor,alpha=malpha,colormap=colormap)
+        bb = Hippocampus.find_boundary(m_floor, vpc.spatial_fields.clusters[spatial_field_idx])
+        viz!(ax3, bb, segmentsize=3.0, color=:black)
         λmin,λmax =  extrema(filter(isfinite, mcolor))
         cb2 = Colorbar(lg4[1,2], colorrange=(λmin, λmax), colormap=colormap, label="Firing rate [Hz]",
                             ticksvisible = true, ticklabelsvisible=true)
@@ -453,9 +511,15 @@ function plot_conjunctions_new(jm::Hippocampus.JointMap, vpc::Hippocampus.ViewPl
 
         ax4 = Axis(lg_stats[1,2])
         Label(lg_stats[1,2, TopLeft()], "E", padding=(0.0, 0, 10.0, 0.0))
-        xx = [fill(1.0, length(X_place_nc));fill(2.0, length(pvc.λ_sub[spatial_field_idx,view_field_idx,:]))]
-        yy = [X_place_nc;pvc.λ_sub[spatial_field_idx,view_field_idx,:]]
-        cc = [fill(1, length(X_place_nc));fill(2, length(pvc.λ_sub[spatial_field_idx,view_field_idx,:]))]
+        if show_blue_distr
+            xx = [fill(1.0, length(X_place_nc));fill(2.0, length(pvc.λ_sub[spatial_field_idx,view_field_idx,:]))]
+            yy = [X_place_nc;pvc.λ_sub[spatial_field_idx,view_field_idx,:]]
+            cc = [fill(1, length(X_place_nc));fill(2, length(pvc.λ_sub[spatial_field_idx,view_field_idx,:]))]
+        else
+            xx = fill(2.0, length(pvc.λ_sub[spatial_field_idx,view_field_idx,:]))
+            yy = pvc.λ_sub[spatial_field_idx,view_field_idx,:]
+            cc = fill(2, length(pvc.λ_sub[spatial_field_idx,view_field_idx,:]))
+        end
         ss_pvc =  pvc.λ_covered[spatial_field_idx, view_field_idx] > percentile(pvc.λ_sub[spatial_field_idx, view_field_idx,:], 97.5)
         ss_pv =  μ_place_view > percentile(X_place_nc, 97.5)
         if ss_pvc
@@ -473,9 +537,11 @@ function plot_conjunctions_new(jm::Hippocampus.JointMap, vpc::Hippocampus.ViewPl
         else
             violin!(ax4, xx,yy, orientation=:horizontal, show_median=true, color=[:royalblue, :gray25][cc])
         end
-        scatter!(ax4, [μ_place_view], [1.0], color=ccolors[spatial_field_idx], marker=marker_pv, label="Inside VF")
-        scatter!(ax4, [μ_place],[1.0], color=:seagreen, label="Original VF")
-        scatter!(ax4, [pvc.λ_covered[spatial_field_idx,view_field_idx]], [2.0], color=ccolors[view_field_idx], marker=marker_pvc,label="VF & PF")
+        if show_blue_distr
+            scatter!(ax4, [μ_place_view], [1.0], color=ccolors[spatial_field_idx], marker=marker_pv, label="Inside VF")
+            scatter!(ax4, [μ_place],[1.0], color=:seagreen, label="Original VF")
+        end
+        scatter!(ax4, [pvc.λ_covered[spatial_field_idx,view_field_idx]], [2.0], color=:blue, marker=marker_pvc,label="VF & PF")
         #rowsize!(lg3, 3, 50)
         #rowsize!(lg3,1, Relative(0.6))
         #colsize!(fig.layout, 1, Relative(0.4))
