@@ -263,7 +263,7 @@ end
 
 function plot_conjunctions_new(celldir::String,args...;kwargs...)
     #kwargs = (nrefinements=(p=3,g=2),min_speed=1.0, min_place_obs=5, min_view_obs=5, min_place_duration=0.05, min_view_duration=0.02, trial_start=2, fixations_only=true)
-    plot_conjunctions_new(Hippocampus.SpatialResponseFields, Hippocampus.GazeResponseFields, celldir, args...;kwargs...)
+    plot_conjunctions_new(Hippocampus.SpatialResponseFields, Hippocampus.GazeResponseFields, celldir, args...;_plot_theme=plot_theme, kwargs...)
 end
 
 function plot_conjunctions_new(::Type{T1}, ::Type{T2}, celldir::String,spatial_field_idx::Union{Integer,Nothing}, view_field_idx::Union{Integer,Nothing};kwargs...) where T1 <: Hippocampus.SpatialResponseFieldsAll where T2 <: Hippocampus.GazeResponseFieldsAll
