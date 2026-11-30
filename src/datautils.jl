@@ -54,3 +54,29 @@ function process_multi_session_cell(celldir::String)
     @assert isdir(new_celldir)
     new_celldir
 end
+
+"""
+    parse_session(fname::String)
+
+Parse full session name from behaviour unity files with format `session_x_DMYYYHHMM.txt`
+"""
+function parse_session(fname::String)
+    bn = first(splitext(fname))
+    parts = split(bn, '_')
+    session_nr = parse(Int64, parts[2])
+    date = DateTime(parts[end], dateformat"dmyyyyHMMs")  
+    y,m,d = yearmonthday(date)
+    daystr = @sprintf "%d%02d%02d" y m d
+    sessionstr = @sprintf "session%02d" session_nr
+    joinpath(daystr, sessionstr)
+end
+
+function create_session(fname::String;do_move=false)
+    sessionpath = parse_session(fname)
+    mkpath(sessionpath)
+    if !do_move 
+        cp(fname, joinpath(sessionpath, fname))
+    else
+        mv(fname, joinpath(sessionpath, fname))
+    end
+end

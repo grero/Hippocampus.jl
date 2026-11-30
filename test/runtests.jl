@@ -9,6 +9,30 @@ using StatsBase
 using StableRNGs
 using Dates
 
+@testset "DataUtils" begin
+    fname = "session_1_12202501440.txt"
+    session_name = Hippocampus.parse_session(fname)
+    @test session_name == joinpath("20250201","session01")
+    cd(mktempdir())  do
+        touch(fname)
+        Hippocampus.create_session(fname)
+        @test isdir(joinpath("20250201","session01"))
+        @test isfile(joinpath("20250201","session01",fname))
+        @test isfile(fname)
+        # cleanup
+        rm(joinpath("20250201","session01",fname))
+        rm(joinpath("20250201","session01"))
+
+        Hippocampus.create_session(fname;do_move=true)
+        @test isdir(joinpath("20250201","session01"))
+        @test isfile(joinpath("20250201","session01",fname))
+        @test !isfile(fname)
+
+        rm(joinpath("20250201","session01",fname))
+        rm(joinpath("20250201","session01"))
+    end
+end
+
 @testset "Statistics" begin
     rng = StableRNG(1234)
     x1 = randn(rng, 10)
