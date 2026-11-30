@@ -10,26 +10,38 @@ using StableRNGs
 using Dates
 
 @testset "DataUtils" begin
-    fname = "session_1_12202501440.txt"
-    session_name = Hippocampus.parse_session(fname)
-    @test session_name == joinpath("20250201","session01")
+    cc = now() - Hour(8)
+    y = Year(cc)
+    m = Month(cc)
+    d = Day(cc)
+    h = Hour(cc)
+    mm = Minute(cc)
+    s = Second(cc)
+    dmy_str = "$(d.value)$(m.value)$(y.value)"
+    ymd_str = "$(y.value)$(m.value)$(d.value)"
+    fname = "session_1_$(dmy_str)$(h.value)$(mm.value)$(s.value).txt"
+
     cd(mktempdir())  do
-        touch(fname)
+        open(fname,"w") do fid
+            write(fid, "test\n")
+        end
+        session_name = Hippocampus.parse_session(fname)
+        @test session_name == joinpath(ymd_str,"session01")
         Hippocampus.create_session(fname)
-        @test isdir(joinpath("20250201","session01"))
-        @test isfile(joinpath("20250201","session01",fname))
+        @test isdir(joinpath(ymd_str,"session01"))
+        @test isfile(joinpath(ymd_str,"session01",fname))
         @test isfile(fname)
         # cleanup
-        rm(joinpath("20250201","session01",fname))
-        rm(joinpath("20250201","session01"))
+        rm(joinpath(ymd_str,"session01",fname))
+        rm(joinpath(ymd_str,"session01"))
 
         Hippocampus.create_session(fname;do_move=true)
-        @test isdir(joinpath("20250201","session01"))
-        @test isfile(joinpath("20250201","session01",fname))
+        @test isdir(joinpath(ymd_str,"session01"))
+        @test isfile(joinpath(ymd_str,"session01",fname))
         @test !isfile(fname)
 
-        rm(joinpath("20250201","session01",fname))
-        rm(joinpath("20250201","session01"))
+        rm(joinpath(ymd_str,"session01",fname))
+        rm(joinpath(ymd_str,"session01"))
     end
 end
 
