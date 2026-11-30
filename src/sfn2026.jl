@@ -98,13 +98,16 @@ function plot_performance_per_pair!(lg;markersize=50, kwargs...)
     perf,timeouts, perf_paths = Hippocampus.get_performance()
     pp = dropdims(mean(perf_paths,dims=3) ,dims=3)
     ax = Axis(lg[1,1])
-    h = heatmap!(ax, pp)
-    Colorbar(lg[1,2],h, label="Performance")
+    h = heatmap!(ax, 1:6, 1:6, pp)
+    cb = Colorbar(lg[1,2],h, label="Performance")
+    cb.alignmode = Mixed(right=0)
     imgs = [load(Hippocampus.poster_img[nn]) for nn in Hippocampus.poster_names]
     # create dummy axes for the labels
     axl = Axis(lg[1,0], halign=:right)
+    axl.alignmode = Mixed(bottom=0)
     scatter!(axl, fill(0.0, 6), [1:6;], marker=imgs, markersize=markersize)
     axb = Axis(lg[2,1])
+    axb.alignmode = Mixed(left=0)
     scatter!(axb, [1:6;], fill(0.0, 6), marker=imgs, markersize=markersize)
     colsize!(lg, 0, 2*markersize-20)
     rowsize!(lg, 2, 2*markersize-20)
@@ -119,8 +122,10 @@ function plot_performance_per_pair!(lg;markersize=50, kwargs...)
     ax.xticks = [1:6;]
     ax.yticks = [1:6;]
     axl.xlabel = "To"
+    axl.xaxisposition = :top
     axl.xlabelvisible = true
     axb.ylabel = "From"
+    axb.yaxisposition = :right
     axb.ylabelvisible = true
     colgap!(lg, 0, 0)
     colgap!(lg, 1, 0)
