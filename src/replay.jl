@@ -3528,7 +3528,7 @@ function ViewMap(;kwargs...)
     ViewMap(vrp, mm,voc)
 end
 
-function ViewMapNew(gaze_type::Type{T};redo=false, do_save=true, kwargs...) where T <: Union{GazeOnMaze, UnityRaytraceData}
+function ViewMapNew(gaze_type::Type{T}=UnityRaytraceData;redo=false, do_save=true, kwargs...) where T <: Union{GazeOnMaze, UnityRaytraceData}
     fname = DPHT.filename(ViewMapNew)
     h = process_kwargs(ViewMapNew;kwargs...)
     if h > 0
