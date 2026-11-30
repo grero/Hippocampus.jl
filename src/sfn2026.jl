@@ -276,7 +276,7 @@ function plot_conjunctions_new(::Type{T1}, ::Type{T2}, celldir::String,spatial_f
      plot_conjunctions_new(jm, vpc, pvc, spatial_field_idx, view_field_idx;kwargs...)
 end
 
-function plot_conjunctions_new(jm::Hippocampus.JointMap, vpc::Hippocampus.ViewPlaceConjunction, pvc::Hippocampus.PlaceViewConjunction,spatial_field_idx::Union{Integer,Nothing}, view_field_idx::Union{Integer,Nothing};_plot_theme=plot_theme, distr_plot=:boxplot, figsize=(1214, 774), do_unfold_maze=false, do_unfold_pillars=false, show_maze_boundaries=true, floor_offset=0, kwargs...)
+function plot_conjunctions_new(jm::Hippocampus.JointMap, vpc::Hippocampus.ViewPlaceConjunction, pvc::Hippocampus.PlaceViewConjunction,spatial_field_idx::Union{Integer,Nothing}, view_field_idx::Union{Integer,Nothing};_plot_theme=plot_theme, distr_plot=:boxplot, figsize=(1214, 774), do_unfold_maze=false, do_unfold_pillars=false, show_maze_boundaries=true, floor_offset=0, show_blue_distr=false, hide_pillars=false, hide_floor=false, kwargs...)
     mm = Hippocampus.get_maze_mesh(;nrefinements=2)
     m_floor = Hippocampus.repair_mesh(Shadow("xy")(Hippocampus.floor_topology3(;nrefinements=3)))
     if (spatial_field_idx === nothing) && (view_field_idx === nothing)
