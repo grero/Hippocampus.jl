@@ -346,7 +346,7 @@ function plot_trajectory_time(args...;kwargs...)
     end
 end
 
-function plot_directional_place_fields(;use_pie_chart=false, colormap=:jet,_plot_theme=plot_theme, figsize=(550, 429))     
+function plot_directional_place_fields(;use_pie_chart=false, colormap=:jet,_plot_theme=plot_theme, figsize=(550, 429),spatial_field_idx::Union{Integer, Nothing}=nothing)     
     place_cells = readlines(open(joinpath(@__DIR__, "..", "data","place_cells.txt")));
     place_cells_width_directed_fields = readlines(open(joinpath(@__DIR__, "..","data/place_cells_with_oriented_fields.txt")))
     # place_cells_width_directed_fields[13]
@@ -358,11 +358,16 @@ function plot_directional_place_fields(;use_pie_chart=false, colormap=:jet,_plot
         lg1 = GridLayout(fig[1,1])
         lg2 = GridLayout(fig[2,1])
         lg22 = GridLayout(lg2[1,1])
-        rowsize!(fig.layout, 1, Relative(0.6))
-        Hippocampus.plot_field_direction_tuning!(lg1, Hippocampus.MajorAxisDirectionTuning, celldir, nothing;start_label='A', use_boxplot=false, kwargs...)
-        Hippocampus.plot_field_direction_summary!(lg22, Hippocampus.MajorAxisDirectionTuning, place_cells_width_directed_fields) 
+        colorbar_below = !(spatial_field_idx !== nothing)
+        Hippocampus.plot_field_direction_tuning!(lg1, Hippocampus.MajorAxisDirectionTuning, celldir, spatial_field_idx;start_label='A', use_boxplot=false, kwargs...)
+        Hippocampus.plot_field_direction_summary!(lg22, Hippocampus.MajorAxisDirectionTuning, place_cells_width_directed_fields;colorbar_below=colorbar_below) 
         #colsize!(lg22, 1, Aspect(1,1))
-        Label(lg2[1,1, TopLeft()], "E")
+        if spatial_field_idx === nothing
+            labels = string.(collect(range('E', length=3, step=1)))
+        else
+            labels = string.(collect(range('C', length=3, step=1)))
+        end
+        Label(lg2[1,1, TopLeft()], labels[1])
         #lg21 = GridLayout(lg2[1,2], alignmode=Outside())
         if use_pie_chart
             axp = Axis(lg2[1,3], aspect=1)
@@ -380,14 +385,19 @@ function plot_directional_place_fields(;use_pie_chart=false, colormap=:jet,_plot
             axp.xticklabelrotation = -π/6 
             axp.ylabel = "Num cells"
         end
-        Label(lg2[1,2,TopLeft()], "F", padding=(0,20,0,0))
+        Label(lg2[1,2,TopLeft()], labels[2], padding=(0,20,0,0))
         #lgv = GridLayout(lg21[1,2],alignmode=Inside())
         plot_place_cell_poster_proximity!(lg2,;offset=2, color=[:lightgray, :mediumpurple])
-        Label(lg2[1,3,TopLeft()], "G",padding=(0,20,0,0))
+        Label(lg2[1,3,TopLeft()], labels[3],padding=(0,20,0,0))
         # TODO: Add view cell interaction here?
         # we would need to show 
         colsize!(lg2, 1, Relative(0.6))
         colsize!(lg2, 2, 70)
+        if spatial_field_idx === nothing
+            rowsize!(fig.layout, 1, Relative(0.6))
+        else
+            rowsize!(fig.layout, 1, Relative(0.5))
+        end
         #colsize!(lg2, 2, 250)
         fig
     end
