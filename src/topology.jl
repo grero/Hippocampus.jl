@@ -117,7 +117,7 @@ function unfold_pillar(mm::Domain, pillarwallidx::Integer, s=1.0)
     unfold_pillar(w, n, s)
 end
 
-function unfold_pillar(w, n::Union{Meshes.Vec, Vec{3, <:Real}}, s=1.0)
+function unfold_pillar(w, n::Union{Meshes.Vec, Makie.Vec{3, <:Real}}, s=1.0)
     bb = Meshes.boundingbox(w)  
     μ = centroid(bb)
     # get the height; basically just the z-coordinate
