@@ -65,8 +65,8 @@ Parse full session name from behaviour unity files with format `session_x_DMYYYH
 """
 function parse_session(fname::String)
     ss = stat(fname)
-    # convert to local time zone SGD = +8Hrs
-    ct = unix2datetime(ss.ctime) + Hour(8)
+    # everything in UTC
+    ct = unix2datetime(ss.ctime)
     y,m,d = yearmonthday(ct)
     ymd_str = "$d$m$y"
     if !occursin(ymd_str, fname)

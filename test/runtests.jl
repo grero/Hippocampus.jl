@@ -10,7 +10,7 @@ using StableRNGs
 using Dates
 
 @testset "DataUtils" begin
-    cc = now() - Hour(8)
+    cc = now()
     y = Year(cc)
     m = Month(cc)
     d = Day(cc)
