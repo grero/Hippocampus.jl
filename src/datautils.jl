@@ -76,13 +76,11 @@ function parse_session(fname::String)
         # assume that the year and the month is correct.
         # the day is whatever is before that
         my_str = "$m$y"
-        @show my_str
         if !occursin(my_str, fname)
             error("Inconsistent date $ymd_str for $fname")
         else
             idx = findfirst(my_str, parts[end])
             d = parse(Int64, parts[end][1:first(idx)-1])
-            @show idx d
         end
     end
     session_nr = parse(Int64, parts[2])
