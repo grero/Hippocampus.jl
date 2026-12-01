@@ -20,32 +20,34 @@ using Dates
     dmy_str = "$(d.value)$(m.value)$(y.value)"
     dmy_str2 = "$(d.value+1)$(m.value)$(y.value)"
     ymd_str = "$(y.value)$(m.value)$(d.value)"
+    ymd_strp = @sprintf "%04d%02d%02d" y.value m.value d.value
     ymd_str2 = "$(y.value)$(m.value)$(d.value+1)"
+    ymd_str2p = @sprintf "%04d%02d%02d" y.value m.value (d.value+1)
     fname = "session_1_$(dmy_str)$(h.value)$(mm.value)$(s.value).txt"
     fname_wrong = "session_1_$(dmy_str2)$(h.value)$(mm.value)$(s.value).txt"
 
     cd(mktempdir())  do
-        for (fname,ymd_str) in zip([fname, fname_wrong], [ymd_str, ymd_str2])
+        for (fname,ymd_str, ymd_strp) in zip([fname, fname_wrong], [ymd_str, ymd_str2], [ymd_strp, ymd_str2p])
             open(fname,"w") do fid
                 write(fid, "test\n")
             end
             session_name = Hippocampus.parse_session(fname)
-            @test session_name == joinpath(ymd_str,"session01")
+            @test session_name == joinpath(ymd_strp,"session01")
             Hippocampus.create_session(fname)
-            @test isdir(joinpath(ymd_str,"session01"))
-            @test isfile(joinpath(ymd_str,"session01",fname))
+            @test isdir(joinpath(ymd_strp,"session01"))
+            @test isfile(joinpath(ymd_strp,"session01",fname))
             @test isfile(fname)
             # cleanup
-            rm(joinpath(ymd_str,"session01",fname))
-            rm(joinpath(ymd_str,"session01"))
+            rm(joinpath(ymd_strp,"session01",fname))
+            rm(joinpath(ymd_strp,"session01"))
 
             Hippocampus.create_session(fname;do_move=true)
-            @test isdir(joinpath(ymd_str,"session01"))
-            @test isfile(joinpath(ymd_str,"session01",fname))
+            @test isdir(joinpath(ymd_strp,"session01"))
+            @test isfile(joinpath(ymd_strp,"session01",fname))
             @test !isfile(fname)
 
-            rm(joinpath(ymd_str,"session01",fname))
-            rm(joinpath(ymd_str,"session01"))
+            rm(joinpath(ymd_strp,"session01",fname))
+            rm(joinpath(ymd_strp,"session01"))
         end
     end
 end
