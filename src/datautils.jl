@@ -30,6 +30,26 @@ function (lc::LevelCounter)(fname::String,cwd=pwd())
     return d <= lc.depth 
 end
 
+"""
+    group_cells(celldirs::Vector{String})
+
+Group cells by day and channel.
+"""
+function group_cells(celldirs::Vector{String})
+    groups = Dict()
+    for celldir in celldirs
+        day = DPHT.get_level_name("day", celldir)
+        channel = DPHT.get_level_name("channel", celldir)
+        cell = DPHT.get_level_name("cell", celldir)
+        pth = joinpath(day, channel, cell)
+        if !(pth in keys(groups))
+            groups[pth] = String[]
+        end
+        push!(groups[pth], celldir)
+    end
+    groups
+end
+
 function process_multi_session_cell(celldir::String)
     if occursin("session", celldir)
         return celldir # this is not a multi-session

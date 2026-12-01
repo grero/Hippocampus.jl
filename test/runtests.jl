@@ -50,6 +50,15 @@ using Dates
             rm(joinpath(ymd_strp,"session01"))
         end
     end
+
+    # multi-session cells
+    cd(mktempdir()) do
+        celldirs =  ["20180416/session01/array03/channel092/cell01", "20180416/session02/array03/channel092/cell01"]
+        mkpath.(celldirs)
+        new_celldirs = Hippocampus.group_cells(celldirs)
+        @test new_celldirs["20180416/channel092/cell01"] == celldirs
+        rm.(celldirs)
+    end
 end
 
 @testset "Statistics" begin
