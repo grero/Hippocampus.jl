@@ -982,6 +982,38 @@ function plot_remote_view_conjunctions(;kwargs...)
     end
 end
 
+function plot_electrode_distributions(;_plot_theme=plot_theme)
+    allcelldirs = open("/Volumes/Hippocampus/Data/picasso-misc/AnalysisHM/Current Analysis/cell_list.txt") do fid
+        readlines(fid)
+    end
+    place_cells = readlines(open(joinpath(@__DIR__, "..","data","place_cells.txt")))
+    view_cells = open("/Users/roger/Documents/programming/julia/Hippocampus/data/view_cells.txt") do fid
+        readlines(fid)
+    end
+    place_and_view_conjunctive_cells = Hippocampus.get_conjunctive_cells(place_cells, view_cells;redo=false,pv_threshold=0.001, min_non_covered_ratio=2.0)
+    channels_all = parse.(Int64, filter.(isdigit, Hippocampus.DPHT.get_level_name.("channel", allcelldirs)))
+    channels_place = parse.(Int64, filter.(isdigit, Hippocampus.DPHT.get_level_name.("channel", place_cells)))
+    channels_view = parse.(Int64, filter.(isdigit, Hippocampus.DPHT.get_level_name.("channel", view_cells)))
+    channels_pv = parse.(Int64, filter.(isdigit, Hippocampus.DPHT.get_level_name.("channel", place_and_view_conjunctive_cells)))
+    cc_all = countmap(channels_all)
+    cc_place = countmap(channels_place)
+    pp_place = Dict(k=>cc_place[k]/cc_all[k] for k in keys(cc_place))
+    cc_view = countmap(channels_view)
+    pp_view = Dict(k=>cc_view[k]/cc_all[k] for k in keys(cc_view))
+    cc_pv = countmap(channels_pv)
+    pp_pv = Dict(k=>cc_pv[k]/cc_all[k] for k in keys(cc_pv))
+    with_theme(_plot_theme()) do
+        fig = Figure(size=(764,337))
+        lg1 = GridLayout(fig[1,1])
+        Hippocampus.plot_electrode_grid!(lg1;channel_color=pp_place, label="Fraction place cells", colormap=:rain)
+        lg2 = GridLayout(fig[1,2])
+        Hippocampus.plot_electrode_grid!(lg2;channel_color=pp_view, label="Fraction view cells", colormap=:rain)
+        lg3 = GridLayout(fig[1,3])
+        Hippocampus.plot_electrode_grid!(lg3;channel_color=pp_pv, label="Fraction place and view conj", colormap=:rain)
+        fig
+    end
+end
+
 """
     create_figures()
 
