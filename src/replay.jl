@@ -2274,17 +2274,27 @@ function JointOccupancy(;redo=fname->false, do_save=true,kwargs...)
         hs = string(h, base=16)
         fname = replace(fname, ".jld2"=>"_$(hs).jld2")
     end
+    do_compute = true | redo(fname)
     if isfile(fname) && !redo(fname)
         jocc = load_jld2(JointOccupancy, fname)
-    else 
+        if isa(jocc, JLD2.ReconstructedMutable)
+            do_compute = true
+        else
+            do_compute=false
+            return jocc
+        end
+    end
+    if do_compute
         udata = UnityData()
         qdata = UnityRaytraceData(;kwargs...)
         jocc = Hippocampus.JointOccupancy(qdata,udata;kwargs...)
         if do_save
             save_jld2(jocc,fname)
         end
+        return jocc
     end
-    jocc
+    # how would we reach here?
+    nothing
 end
 
 function ViewAndPlaceOccupancy(;do_save=true, redo=false,kwargs...)
