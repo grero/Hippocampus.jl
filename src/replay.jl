@@ -3118,12 +3118,28 @@ function process_kwargs(::Type{JointMap},h::UInt32=zero(UInt32);min_place_durati
     h
 end
 
+function dependencies(::Type{JointMap})
+    [ViewAndPlaceRepresentationNew, JointOccupancy, UnityRaytraceData]
+end
+
+function JointMap(sptrain::Spiketrain, rp::RippleData, jocc::JointOccupancy,unity_gaze_data::UnityRaytraceData;kwargs...)
+    jocc_filtered = JointFilteredOccupancy(jocc,unity_gaze_data;kwargs...)
+    vpvrp = ViewAndPlaceRepresentationNew(sptrain/1000.0,rp,unity_gaze_data;kwargs...)
+    JointMap(vpvrp, jocc, jocc_filtered;use_trials=use_trials)
+end
+
 """
 Map the spikes represented by `vpvrp` onto the place, gaze and hd spaces
 """
 function JointMap(vpvrp::ViewAndPlaceRepresentationNew, jocc::JointOccupancy,unity_gaze_data::UnityRaytraceData;kwargs...)
     joccf = JointFilteredOccupancy(jocc,unity_gaze_data;kwargs...)
-    JointMap(vpvrp, jocc, joccf.qidx)
+    JointMap(vpvrp, jocc, joccf)
+end
+
+function JointMap(spiketimes::AbstractVector{<:Number}, rpdata::RippleData, jocc::JointOccupancy,unity_gaze_data::UnityRaytraceData;kwargs...)
+    joccf = JointFilteredOccupancy(jocc,unity_gaze_data;kwargs...)
+    vpvrp = ViewAndPlaceRepresentationNew(spiketimes, rpdata, unity_gaze_data;kwargs...)
+    JointMap(vpvrp, jocc, joccf)
 end
 
 function JointMap(vpvrp::ViewAndPlaceRepresentationNew, jocc::JointOccupancy,jocc_filtered::JointFilteredOccupancy;shuffle_place=false, shuffle_view=false, use_trials=:all, kwargs...)
