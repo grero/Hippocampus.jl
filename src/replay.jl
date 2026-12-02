@@ -2928,6 +2928,7 @@ end
 struct SpikeCountPerSpatialBin
     spikecounts::Vector{Vector{Float64}}
     bins::Vector{Vector{Int64}}
+    trialidx::Vector{Int64}
 end
 
 function process_kwargs(::Type{SpikeCountPerSpatialBin},h::UInt32=zero(UInt32);correct_only=true, correct_after_correct_only=false, kwargs...)
