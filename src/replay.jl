@@ -573,16 +573,17 @@ function UnityRaytraceData(;do_save=true, redo=fname->false,append_tag=true, ray
                 do_compute = true
             end
             if do_compute
+                #@show get(kwargs, :perform_fix, false)
                 edata = cd(DPHT.process_level("session")) do
-                    EyelinkData()
+                    EyelinkData(;kwargs...)
                 end
                 if !isempty(extradir)
                     raytrace_fname = joinpath(extradir, raytrace_fname)
                 end
-                if !ispath(raytrace_fname)
+                if !ispath(raytrace_fname) && !islink(raytrace_fname)
                     raytrace_fname = joinpath("backup-day-level-dependencies", raytrace_fname)
                 end
-                if !ispath(raytrace_fname)
+                if !ispath(raytrace_fname) && !islink(raytrace_fname)
                     error("$(raytrace_fname) not found in $(pwd())")
                 end
                 unity_eyelinkfile = CSV.File(raytrace_fname, header=0)
