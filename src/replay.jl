@@ -2960,13 +2960,15 @@ struct SpikeCountPerGazeBin
     bins::Vector{Vector{Int64}}
 end
 
-function process_kwargs(::Type{SpikeCountPerGazeBin},h::UInt32=zero(UInt32);recategorize_bins=false, correct_only=false, kwargs...)
+function process_kwargs(::Type{SpikeCountPerGazeBin},h::UInt32=zero(UInt32);recategorize_bins=false, correct_only=false, correct_after_correct_only=false, do_compress_trajectories=true, kwargs...)
     if recategorize_bins
         h = crc32c(string(:recategorize_bins=>recategorize_bins),h)
     end
     if correct_only
         h = crc32c(string(:correct_only=>correct_only),h)
     end
+    h = crc32c(string(:correct_after_correct_only=>correct_after_correct_only),h)
+    h = crc32c(string(:do_compress_trajectories=>do_compress_trajectories),h)
     h = process_kwargs(JointMap,h;kwargs...)
 end
 
