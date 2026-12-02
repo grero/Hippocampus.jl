@@ -3084,7 +3084,7 @@ function get_num_spikes_per_bin(::Type{T};redo=fname->false, do_save=true, kwarg
         else
             cidx = 1:length(spikecounts)
         end  
-        obj = T(spikecounts[cidx], trajectories[cidx])
+        obj = T(spikecounts[cidx], trajectories[cidx], cidx)
         if do_save
             save_jld2(obj,fname;kwargs...)
         end
