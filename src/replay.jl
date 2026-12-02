@@ -2181,7 +2181,7 @@ function get_spatial_map(jocc::JointOccupancy, nrefinements)
 end
 
 function JointOccupancy(gdata::UnityRaytraceData, udata::UnityData;trial_start=1,nrefinements=(p=3, g=2),min_speed=-1, kwargs...)
-    nt = numtrials(gdata)
+    nt = min(numtrials(gdata), numtrials(udata))
     hd_bins = range(0.0, stop=2π, length=24)
     m_floor = Shadow("xy")(floor_topology3(;nrefinements=nrefinements.p))
     kn_floor = KNearestSearch(m_floor,1)
