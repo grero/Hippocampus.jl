@@ -2995,7 +2995,26 @@ function get_num_spikes_per_gaze_bin(vpvrp::ViewAndPlaceRepresentationNew, jocc:
     get_num_spikes_per_bin(SpikeCountPerGazeBin, vpvrp, jocc, qidx;kwargs...)
 end
 
-function get_num_spikes_per_bin(::Type{T}, vpvrp::ViewAndPlaceRepresentationNew, jocc::JointOccupancy,qidx::Vector{CartesianIndex{4}};shuffle_place=false, shuffle_view=false, recategorize_bins=false,correct_only=false, kwargs...) where T <: Union{SpikeCountPerGazeBin, SpikeCountPerSpatialBin}
+function aggregate_bins(bins::AbstractVector{T}, binsize::T) where T <: Real
+    idx = Vector{Int64}[]
+    push!(idx, Int64[])
+    bs_acc = 0.0
+    for (ii, bs) = enumerate(bins)
+        if !isfinite(bs)
+            continue
+        end
+        if bs_acc > binsize
+            bs_acc = 0.0
+            push!(idx, [ii])
+        else
+            bs_acc += bs
+            push!(idx[end], ii)
+        end
+    end
+    idx
+end
+
+function get_num_spikes_per_bin(::Type{T}, vpvrp::ViewAndPlaceRepresentationNew, jocc::JointOccupancy,qidx::Vector{CartesianIndex{4}};binsize::Union{Nothing,Float64}=nothing, do_compress_trajectories=true, shuffle_place=false, shuffle_view=false, recategorize_bins=false,correct_only=false, kwargs...) where T <: Union{SpikeCountPerGazeBin, SpikeCountPerSpatialBin}
     nt = length(vpvrp.events)
     trajectories = Vector{Vector{Int64}}(undef,nt)
     spike_counts = Vector{Vector{Int64}}(undef, nt)
