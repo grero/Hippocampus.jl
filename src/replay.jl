@@ -2170,6 +2170,16 @@ function process_kwargs(::Type{JointOccupancy},h::UInt32=zero(UInt32);trial_star
     h
 end
 
+function get_spatial_map(jocc::JointOccupancy, nrefinements)
+    m_floor =  Shadow("xy")(floor_topology3(;nrefinements=nrefinements.p))
+    X = zeros(nelements(m_floor))
+    for (k,v) in jocc.weight 
+        pidx = getindex(k, 2)
+        X[pidx] += v
+    end
+    X
+end
+
 function JointOccupancy(gdata::UnityRaytraceData, udata::UnityData;trial_start=1,nrefinements=(p=3, g=2),min_speed=-1, kwargs...)
     nt = numtrials(gdata)
     hd_bins = range(0.0, stop=2π, length=24)
