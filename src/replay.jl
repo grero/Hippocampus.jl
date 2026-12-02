@@ -2404,7 +2404,25 @@ function process_kwargs(::Type{ViewAndPlaceRepresentationNew},h::UInt32=zero(UIn
     return h
 end
 
-function ViewAndPlaceRepresentationNew(spikes::Spiketrain, rp::RippleData, gdata::UnityRaytraceData;kwargs...)
+function get_binned_data(binidx::Vector{Vector{Int64}}, vpvrp::ViewAndPlaceRepresentationNew)
+    nt = length(vpvrp.placeviewidx)
+    spikecounts = Vector{Vector{Float64}}(undef, nt)
+    for i in 1:nt
+        if !isassigned(binidx, i)
+            continue
+        end
+        bidx = binidx[i]
+        _spikecounts = zeros(maximum(bidx))
+        placeviewidx = vpvrp.placeviewidx[i]
+        for pvi in placeviewidx
+            _spikecounts[bidx[pvi]] += 1.0
+        end
+        spikecounts[i] = _spikecounts
+    end
+    spikecounts
+end
+
+function ViewAndPlaceRepresentationNew(spikes::Spiketrain, rp::RippleData, gdata::UnityRaytraceData,edata;kwargs...)
     sp = spikes.timestamps/1000.0 
     ViewAndPlaceRepresentationNew(sp, rp,gdata,edata;kwargs...)
 end
