@@ -2911,11 +2911,11 @@ function get_num_spikes(vpvrp::ViewAndPlaceRepresentationNew, jocc::JointOccupan
                 continue
             end
             if shuffle_place
-                # grab a random place index
-                pidx = rand(place_idx[view_idx.==vidx])
+                # grab a random place index that occurs with the given vidx and hidx
+                pidx = rand(place_idx[(view_idx.==vidx).&(hd_idx.==hidx)])
             end
             if shuffle_view
-                #grab a random view index
+                #grab a random view index that occurs with the given pidx and hidx
                 vidx = rand(view_idx[(place_idx.==pidx).&(hd_idx.==hidx)])
             end
             qq = CartesianIndex(vidx,pidx,hidx,i)
