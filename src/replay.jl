@@ -2335,7 +2335,7 @@ function ViewAndPlaceRepresentationNew(sp::AbstractVector{T}, rp::RippleData, gd
             tidx = matchtrials(rp, edata)
         else
             @show pwd()
-            error("Number of trial in `rp` and `qdata` does not match")
+            error("Number of trials in `rp` and `qdata` does not match. `rp` has $(numtrials(rp)) trials while `qdata` has $(nt) trials.")
         end
     else
         tidx = 1:nt
