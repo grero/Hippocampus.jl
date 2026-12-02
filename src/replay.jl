@@ -2102,7 +2102,7 @@ function ViewAndPlaceOccupancy(gdata::UnityRaytraceData, mm::SimpleMesh;fixation
     viewbin_idx = Vector{Vector{Int64}}(undef, nt)
     weight_view = zeros(Float64, nelements(mm), size(weight_place,1),length(hd_bins), nt)
     for i in 1:nt
-        tt, gaze,pos,fixmask,fo = get_trial(gdata,i;trial_start=1)
+        tt, gaze,pos,fixmask,fo,hd = get_trial(gdata,i;trial_start=trial_start)
         if isempty(tt)
             placebin_idx[i] = Int64[]
             viewbin_idx[i] = Int64[]
