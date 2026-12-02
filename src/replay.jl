@@ -2093,13 +2093,14 @@ end
 
 function ViewAndPlaceOccupancy(gdata::UnityRaytraceData, mm::SimpleMesh;fixations_only=false, trial_start=1,kwargs...)
     nt = numtrials(gdata)
+    hd_bins = range(0.0, stop=2π, length=24)
     m_floor = Shadow("xy")(floor_topology3())
     kn = KNearestSearch(mm,1)
     kn_floor = KNearestSearch(m_floor,1)
     weight_place = zeros(Float64,nelements(m_floor),nt)
     placebin_idx = Vector{Vector{Int64}}(undef, nt)
     viewbin_idx = Vector{Vector{Int64}}(undef, nt)
-    weight_view = zeros(Float64, nelements(mm), size(weight_place,1),nt)
+    weight_view = zeros(Float64, nelements(mm), size(weight_place,1),length(hd_bins), nt)
     for i in 1:nt
         tt, gaze,pos,fixmask,fo = get_trial(gdata,i;trial_start=1)
         if isempty(tt)
@@ -2111,10 +2112,13 @@ function ViewAndPlaceOccupancy(gdata::UnityRaytraceData, mm::SimpleMesh;fixation
         push!(Δt, maximum(Δt))
         _placebin_idx = zeros(Int64, length(tt))
         _viewbin_idx = zeros(Int64, length(tt))
-        for (j,(_pos, _gaze, _fo)) in enumerate(zip(eachcol(pos), eachcol(gaze), fo))
+        _hdbin_idx = zeros(Int64, length(tt))
+        for (j,(_pos, _gaze, _fo, _hd)) in enumerate(zip(eachcol(pos), eachcol(gaze), fo,hd))
             if _fo in ["HintImage","CueImage"]
                 continue
             end
+            # do head direction first
+            hidx = argmax(cos.(_hd .- hd_bins))
             _idx, _idxv = (0,0)
             px,py = _pos[1:2] # don't use the z-coordinate here
             # place bin
@@ -2140,9 +2144,11 @@ function ViewAndPlaceOccupancy(gdata::UnityRaytraceData, mm::SimpleMesh;fixation
             else
                 continue
             end
+            _hdbin_idx[j] = hidx
         end
         placebin_idx[i] = _placebin_idx
         viewbin_idx[i] = _viewbin_idx
+        hdbin_idx[i] = _hdbin_idx
     end
     ViewAndPlaceOccupancy(weight_place, placebin_idx, weight_view, viewbin_idx, mm)
 end
