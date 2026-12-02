@@ -2511,10 +2511,12 @@ function ViewAndPlaceRepresentationNew(;redo::Function=fname->false, do_save=tru
         rp = cd(DPHT.process_level(RippleData)) do
             RippleData()
         end
-        unity_gaze_data = cd(DPHT.process_level("session")) do
-            UnityRaytraceData(;kwargs...)
+        unity_gaze_data,edata = cd(DPHT.process_level("session")) do
+            gdata = UnityRaytraceData(;kwargs...)
+            edata = EyelinkData()
+            gdata, edata
         end
-        vprp = ViewAndPlaceRepresentationNew(sp, rp, unity_gaze_data;kwargs...)
+        vprp = ViewAndPlaceRepresentationNew(sp, rp, unity_gaze_data,edata;kwargs...)
         if do_save
             save_jld2(vprp, fname)
         end
