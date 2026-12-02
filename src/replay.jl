@@ -1899,6 +1899,9 @@ end
 
 function JointFilteredOccupancy(jocc::JointOccupancy,unity_gaze_data::UnityRaytraceData;min_place_duration=-1.0, min_place_obs=-1,min_speed=1.0, min_view_duration=-1.0, min_view_obs=-1,kwargs...)
     nt = numtrials(unity_gaze_data)
+    if nt == 0
+        return JointFilteredOccupancy{Float64}(CartesianIndex{4}[], Float64[], min_place_duration,min_view_duration, min_place_obs, min_view_obs, min_speed)
+    end
     qidx_temp = collect(keys(jocc.weight))
     np = maximum(getindex.(qidx_temp,2))
     ng = maximum(getindex.(qidx_temp,1))
