@@ -2931,13 +2931,16 @@ struct SpikeCountPerSpatialBin
     trialidx::Vector{Int64}
 end
 
-function process_kwargs(::Type{SpikeCountPerSpatialBin},h::UInt32=zero(UInt32);correct_only=true, correct_after_correct_only=false, kwargs...)
+function process_kwargs(::Type{SpikeCountPerSpatialBin},h::UInt32=zero(UInt32);correct_only=true, correct_after_correct_only=false, binsize::Union{Float64, Nothing}=nothing, kwargs...)
     h = process_kwargs(JointMap,h;kwargs...)
     if correct_only
         h = crc32c(string(:correct_only=>correct_only),h)
     end
     if correct_after_correct_only
         h = crc32c(string(:correct_after_correct_only=>correct_after_correct_only),h)
+    end
+    if binsize !== nothing
+        h = crc32c(string(:binsize=>binsize),h)
     end
     h
 end
