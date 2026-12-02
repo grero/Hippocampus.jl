@@ -3725,10 +3725,101 @@ function smooth(vm::ViewMap,D,pidx;kwargs...)
     smooth(vm.counts,D, pidx;kwargs...) 
 end
 
+## plots
 function create_axis(obj::ViewMap, fig;kwargs...)
     axtype = get_axis_type(ViewMap) 
      ax = create_axis(axtype,fig;kwargs...)
  end
+
+ function Makie.convert_arguments(::Type{<:AbstractPlot}, obj::ViewMap,args::NamedTuple=(;))
+    fidx = findall(obj.weight .> 0.0)
+    points = [Point3f(x,y,z) for x in obj.xbins, y in obj.ybins, z in obj.zbins]
+    # offset floor and ceiling
+    points[:,:,1] .-= Point3f(0.0, 0.0, 10.0)
+    points[:,:,end-1:end] .+= Point3f(0.0, 0.0, 10.0)
+    Δ = mean(diff(obj.xbins))
+    cc = Rect3f(-Δ/2, -Δ/2, -Δ/2, Δ, Δ, Δ)
+    mscatter = S.MeshScatter(points[fidx], color=obj.weight[fidx], marker=cc, markersize=1, colormap=:turbo)
+    cb = S.Colorbar(mscatter)
+    axspec = S.LScene(plots=[mscatter])
+    S.GridLayout([axspec cb])
+end
+
+
+ function Makie.convert_arguments(::Type{<:AbstractPlot}, obj::ViewMapNew{T},args::NamedTuple=(;)) where T <: Real
+    fidx = findall(obj.weight .> 0.0)
+    points = [Point3f(x,y,z) for x in obj.xbins, y in obj.ybins, z in obj.zbins]
+    # offset floor and ceiling
+    points[:,:,1] .-= Point3f(0.0, 0.0, 10.0)
+    points[:,:,end-1:end] .+= Point3f(0.0, 0.0, 10.0)
+    Δ = mean(diff(obj.xbins))
+    cc = Rect3f(-Δ/2, -Δ/2, -Δ/2, Δ, Δ, Δ)
+    mscatter = S.MeshScatter(points[fidx], color=obj.weight[fidx], marker=cc, markersize=1, colormap=:turbo)
+    cb = S.Colorbar(mscatter)
+    axspec = S.LScene(plots=[mscatter])
+    S.GridLayout([axspec cb])
+end
+
+function explore(obj::ViewMapNew{T};fr_max=Inf, kwargs...) where T <: Real
+    tcolor = obj.weight./obj.voc.counts
+    tcolor[tcolor .> fr_max] .= NaN
+    alpha = fill(1.0, size(tcolor))
+    alpha[tcolor.==0.0] .= 0.0
+    explore(obj.voc.mm;showsegments=true,color=tcolor, alpha=alpha, kwargs...)
+end
+
+function explore(obj::SmoothedViewMap{T};kwargs...) where T <: Real
+    tcolor = obj.weight./obj.occupancy
+    alpha = fill(1.0, size(tcolor)...)
+    alpha[tcolor.==0] .= 0.0
+    explore(obj.mm;showsegments=true,color=tcolor, alpha=alpha,kwargs...)
+end
+
+function explore(view_map::SmoothedMap, place_map::SmoothedMap;kwargs...)
+    mm = Hippocampus.get_maze_mesh()
+    tcolor = view_map.weight./view_map.occupancy
+    tcolor[isnan.(tcolor)] .= 0.0
+    alpha = fill(1.0, length(tcolor))
+    alpha[tcolor.==0] .= 0.0
+
+    m_floor = Hippocampus.floor_topology3();
+    tcolor_floor = place_map.weight./place_map.occupancy
+    tcolor_floor[isnan.(tcolor_floor)] .= 0.0
+    alpha_floor = fill(1.0, length(tcolor))
+    alpha_floor[tcolor_floor.==0] .= 0.0
+
+    with_theme(plot_theme) do
+        fig = Figure()
+        lscene=explore!(fig,mm;color=tcolor, alpha=alpha, ceiling_ofset=10, floor_offset=-20, show_axis=false, useshading=false, kwargs...)
+        m_floor_2 = Translate(0.0, 0.0, -30)(m_floor)
+        viz!(lscene, m_floor_2;tcolor=tcolor_floor, alpha=alpha_floor,kwargs...)
+    end
+    fig
+end
+
+function explore(mm::SimpleMesh, mm_color::AbstractVector{T}, m_floor::SimpleMesh, floor_color::AbstractVector{T};_plot_theme=plot_theme, kwargs...) where T <: Real
+    alpha = ones(T, length(mm_color))
+    alpha[mm_color.==0.0] .= 0.0
+    alpha_floor = ones(T, length(floor_color))
+    alpha_floor[floor_color.==0.0] .= 0.0
+    cr_min = min(minimum(mm_color), minimum(floor_color))
+    cr_max = max(maximum(mm_color), maximum(floor_color))
+    cr = (cr_min, cr_max)
+    cr1 = extrema(mm_color)
+    cr2 = extrema(floor_color)
+    _colormap = get(Dict(kwargs), :colormap, :jet)
+    with_theme(_plot_theme) do
+        fig = Figure()
+        lscene=explore!(fig,mm;color=mm_color, alpha=alpha, ceiling_offset=10, floor_offset=-15, show_axis=false, useshading=false, show_colorbar=false, kwargs...)
+        m_floor_2 = Translate(0.0, 0.0, -40)(m_floor)
+        viz!(lscene, m_floor_2;color=floor_color, alpha=alpha_floor, useshading=false)
+        lg = GridLayout(fig[1,2])
+        Colorbar(lg[1,1], colorrange=cr1,colormap=_colormap, label="Firing rate [Hz]")
+        Colorbar(lg[2,1], colorrange=cr2, label="Firing rate [Hz]")
+        fig
+    end
+end
+
 
 function visualize!(lscene, vm::ViewMap;kernel=nothing, normalize=true, kwargs...)
     # normalize each component in vm.counts
@@ -3746,4 +3837,104 @@ function visualize!(lscene, vm::ViewMap;kernel=nothing, normalize=true, kwargs..
     end
     colors = get_maze_colors(vm.mm,ncounts;kernel=kernel,kwargs...)
     visualize!(lscene, vm.mm;color=colors,kwargs...)
+end
+
+function plot_test()
+    with_theme(plot_theme) do
+        fig = Figure()
+        ax = LScene(fig[1,1])
+        scene = ax.scene
+        cam = Makie.camera(scene)
+        w, h = size(scene)
+        aspect = Float32(w/h)
+        X = randn(3,100)
+        X3p = Point3f.(eachcol(X))
+        Xp = X[1:2,:] .- minimum(X[1:2,:],dims=2)
+        Xp ./= maximum(X[1:2,:],dims=2) .- minimum(X[1:2,:], dims=2)
+        X2p = Point2f.(eachcol(Xp))
+        #scatter!(ax, X3p)
+        cam.projection[] = Makie.perspectiveprojection(60.0f0, aspect, 0.3f0, 1000.0f0)
+        p = [[rand(2)..., 0.0] for _ in 1:5]
+        inv_pv = inv(cam.projectionview[])
+        # generate a point in clip space
+        # project into data space
+        pp = [inv_pv*[_p..., 1.0] for _p in p]
+        l = [_pp[4] for _pp in pp]
+        #@show l pp
+        pp = Point3f.([_pp[1:3]/_pp[4] for _pp in pp])
+        scatter!(ax, pp)
+
+        p2 = lift(cam.projection) do proj
+            ps = map(zip(pp,l)) do (_pp,_l)
+                pq = proj*to_ndim(Point4f, _pp, 1.0)
+                pn = pq[Makie.Vec(1,2,3)]
+                #@show pn
+                return Point2f(pn[1:2])
+            end
+        end
+        @show p2
+        # these need to be updated
+        camrel = Makie.camrelative(ax.scene)
+        @show camrel
+        scatter!(camrel, p2, color=:red)
+        lines!(camrel, Rect(0,0, 1, 1))
+        fig
+    end
+end
+
+function view_by_place(udata::UnityData, raytrace_unit::UnityRaytraceData, xbins::AbstractVector{T}, ybins::AbstractVector{T};trial_start=1) where T <: Real
+    nt = numtrials(udata)
+    numtrials(raytrace_unit) == nt || error("Unity and Raytrace data should have the same number of trials")
+    gidx = Vector{Vector{Bool}}(undef, nt)
+    for i in 1:nt
+        tp,posx,posy,_ = get_trial(udata, i;trial_start=trial_start)
+        # start from zero
+        tp .-= tp[1]
+        _gidx = fill(false, length(tp))
+        # assign each view point to a place bin
+        ts,gaze,fm = get_trial(raytrace_unit,i)
+        ts .-= ts[1]
+        for (_fm,_ts) in zip(fm,ts)
+            if _fm
+                # find position associated with gaze
+                idx = searchsortedlast(tp, _ts)
+                # find place bin associated with this position
+                if 0 < idx <= length(tp)
+                    _gidx[idx] = true
+                end
+            end
+        end
+        gidx[i] = _gidx
+    end
+    gidx
+end
+
+"""
+This is just a silly demonstration of how the nearest neighbour search algorithm
+works on the 2-manifold represented by the SimpleMesh `mm`. A random walk is perhaps by, at each step randomly 
+choosing between the 4 nearest neighbouring elements.
+"""
+function random_walk(mm::SimpleMesh)
+    fig = Figure()
+    lscene = LScene(fig[1,1])
+    viz!(lscene, mm;showsegments=true, color=:gray, alpha=0.0)
+
+    # choose a random element in which to start
+    sidx = rand(1:nelements(mm))
+    cpos = centroid(mm[sidx])
+    point = Observable(Point3f(cpos.coords.x.val, cpos.coords.y.val, cpos.coords.z.val))
+    kn = KNearestSearch(mm, 4)
+    @async for i in 1:1000
+        # get the neighbours
+        idx = search(cpos, kn)
+        # choose a random neighbour
+        cpos = centroid(mm[rand(idx)])
+        ccpos = coords(cpos)
+        point[] = Point3f(ccpos.x.val, ccpos.y.val, ccpos.z.val)
+        sleep(0.1)
+        yield()
+    end
+    scatter!(lscene, point,color=:red)
+    display(fig)
+    fig
 end
