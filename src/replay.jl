@@ -2302,11 +2302,9 @@ function ViewAndPlaceOccupancy(;do_save=true, redo=false,kwargs...)
     if isfile(fname) && !redo
         vpp = load_jld2(ViewAndPlaceOccupancy)
     else
-        udata = UnityData()
         mm = get_maze_mesh()
-        m_floor = floor_topology3()
         unity_gaze_data = UnityRaytraceData()
-        vpp = ViewAndPlaceOccupancy(unity_gaze_data, udata, mm,m_floor)
+        vpp = ViewAndPlaceOccupancy(unity_gaze_data,  mm;kwargs...)
         if do_save
             save_jld2(vpp)
         end
