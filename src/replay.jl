@@ -2888,6 +2888,8 @@ function JointMap(weight::Vector{T}, occupancy::Vector{T}, index) where T <: Rea
     JointMap{T}(weight, occupancy, index, [ng,np,nh])
 end
 
+# TODO: Make a version of this that does not accumulate within spatial location across a trial,
+#       and across trials, but rather combines contiguos visitations to the same bin
 function get_num_spikes(vpvrp::ViewAndPlaceRepresentationNew, jocc::JointOccupancy,qidx::Vector{CartesianIndex{4}};shuffle_place=false, shuffle_view=false)
     nt = length(vpvrp.events)
     cc = Dict{CartesianIndex{4}, Int16}()
