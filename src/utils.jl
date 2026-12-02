@@ -146,17 +146,38 @@ function fix_markers(markers)
     recovered_markers = Union{Missing, eltype(markers)}[]
     i = 1
     valid_marker = [2,(3,4),1,1]
+    transitions = Bool.([0 1 0 0;
+                         0 0 1 1;
+                         1 0 0 0;
+                         1 0 0 0])
+    k = 0 # keep track of the recovered markers
     while i <= length(markers)
         # skip markers that do not follow the valid progression
         if i > 1 && !(markers[i] in valid_marker[markers[i-1]])
-            push!(recovered_markers, missing)
+            # how many shifts are there from the actual markers[i]
+            # and the expected marker based on markers[i-1]
+            # the expected marker is valid_marker[markers[i-1]]
+            # the actual marker is of course markers[i]
+            # how many transitions did we miss?
+            # this is the actual index 
+            m = [markers[i-1]]
+            dd = 0
+            while !(markers[i] in first(valid_marker[m]))
+                m = unique(getindex.(findall(transitions[m,:]),2))
+                #@show valid_marker[m] markers[i] m
+                dd += 1
+            end
+            append!(recovered_markers, fill(missing,dd))
+            k += dd
         end
         push!(recovered_markers, markers[i])
         i += 1
+        k += 1
     end 
     # we should end on a 3 or 4
     if !(recovered_markers[end] in [3,4])
         push!(recovered_markers, missing)
+        k += 1
     end
     recovered_markers
 end
