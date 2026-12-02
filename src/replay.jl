@@ -3649,17 +3649,16 @@ function load_jld2(::Type{ViewAndPlaceMap})
 end
 
 function ViewMap(vrp::ViewRepresentation, xbins::AbstractVector{T}, ybins::AbstractVector{T}, zbins::AbstractVector{T}) where T <: Real
-    view_count = fill(0.0, length(xbins)-1, length(ybins)-1, length(zbins)-1)
+    pos = vrp.position[1]
+    hh = fit(Histogram,([p[1] for p in pos],[p[2] for p in pos], [p[3] for p in pos]), (xbins, ybins, zbins))
+
     nt = numtrials(vrp)
     for i in 1:nt
-        position = vrp.position[i]
-        xpos = [pos[1] for pos in position] 
-        ypos = [pos[2] for pos in position] 
-        zpos = [pos[3] for pos in position] 
-        h = fit(Histogram, (xpos,ypos,zpos), (xbins, ybins,zbins))
-        view_count .+= h.weights
+        pos = vrp.position[i]
+        _hh = fit(Histogram,([p[1] for p in pos],[p[2] for p in pos], [p[3] for p in pos]), (xbins, ybins, zbins))
+        merge!(hh, _hh)
     end
-    ViewMap(xbins,ybins, zbins, view_count)
+    ViewMap(xbins,ybins, zbins, one(T)*hh.weights)
 end
 
 function ViewMap(vrp::ViewRepresentation, voc::ViewOccupancy)
