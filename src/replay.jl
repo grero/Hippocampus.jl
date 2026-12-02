@@ -3234,7 +3234,7 @@ function compute_obj(::Type{T};kwargs...) where T
     end
 end
 
-function JointMap(;redo::Function=fname->false, do_save=true, kwargs...)
+function JointMap(;redo::Function=fname->false, do_save=true, skip_error=false, kwargs...)
     fname = DPHT.filename(JointMap;kwargs...)
     if !redo(fname) && isfile(fname)
         jm = load_jld2(JointMap, fname)
@@ -3242,14 +3242,60 @@ function JointMap(;redo::Function=fname->false, do_save=true, kwargs...)
             jm = JointMap(jm.weight, jm.occupancy, jm.index)
         end
     else
-        vpvrp = ViewAndPlaceRepresentationNew(;redo=redo, do_save=do_save, kwargs...)
-        jocc,jocc_filtered= cd(DPHT.process_level("session")) do
-            jocc = JointOccupancy(;kwargs...)
-            unity_gaze_data = UnityRaytraceData(;kwargs...)
-            jocc_filtered = JointFilteredOccupancy(jocc,unity_gaze_data;kwargs...)
-            jocc, jocc_filtered
+        # TODO: Detect whether we are in a merged session
+        session_path = DPHT.get_level_path("session")
+        # we cheat a bit here
+        parts = splitpath(session_path)
+        if occursin("combined", parts[end])
+            is_multisession = true
+            sessiondirs = cd(session_path) do
+                # go into each session and load objects
+                sessiondirs = process_combined_session()
+            end
+            nsessions = length(sessiondirs)
+            # compute/get all dependencies
+            jms = Vector{JointMap}(undef, nsessions)
+            qdata_objs = Vector{UnityRaytraceData}(undef, nsessions)
+            rp_objs = Vector{RippleData}(undef, nsessions)
+            jocc_objs = Vector{JointOccupancy}(undef, nsessions)
+            jocc_filtered_objs = Vector{JointFilteredOccupancy}(undef, nsessions)
+            fidx = trues(nsessions)
+            for (ii,sd) in enumerate(sessiondirs)
+                _sd = last(splitpath(sd))
+                celldir_new = replace(pwd(), parts[end]=>_sd)
+                # patch in 
+                sessiondir = replace(session_path, "session_combined"=>_sd)
+                rp_objs[ii],qdata_objs[ii],jocc_objs[ii], jocc_filtered_objs[ii] = cd(sessiondir) do
+                    rp = RippleData()
+                    qd = UnityRaytraceData(;kwargs...)
+                    jocc = JointOccupancy(;redo=fname->false, kwargs...)
+                    jocc_filtered = JointFilteredOccupancy(jocc,qd;kwargs...)
+                    rp,qd,jocc, jocc_filtered
+                end
+                sp = cd(celldir_new) do
+                    sp = Spiketrain()
+                end
+                try
+                    jms[ii] = JointMap(sp.timestamps/1000.0, rp_objs[ii], jocc_objs[ii], qdata_objs[ii];kwargs...)
+                catch ee
+                    fidx[ii] = false
+                    @show sd
+                    if !skip_error
+                        rethrow(ee)
+                    end
+                end
+            end
+            jm = reduce(merge, jms[fidx])
+        else
+            vpvrp = ViewAndPlaceRepresentationNew(;redo=redo, do_save=do_save, kwargs...)
+            jocc,jocc_filtered= cd(DPHT.process_level("session")) do
+                jocc = JointOccupancy(;kwargs...)
+                unity_gaze_data = UnityRaytraceData(;kwargs...)
+                jocc_filtered = JointFilteredOccupancy(jocc,unity_gaze_data;kwargs...)
+                jocc, jocc_filtered
+            end
+            jm = JointMap(vpvrp,jocc,jocc_filtered;kwargs...)
         end
-        jm = JointMap(vpvrp,jocc,jocc_filtered;kwargs...)
         if do_save
             save_jld2(jm, fname)
         end
