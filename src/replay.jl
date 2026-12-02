@@ -2663,7 +2663,7 @@ function ViewAndPlaceRepresentation(;redo=false,do_save=true)
     vprp = ViewAndPlaceRepresentation(sp, rp,udata, unity_gaze_data, vpp)
 end
 
-function create_path(posx::AbstractVector{T}, posy::AbstractVector{T}) where T <: Real
+function create_path(posx2::AbstractVector{T}, posy::AbstractVector{T}) where T <: Real
     p = [(posx[1], posy[1])]
     for j in 2:length(posx)
         pn = (posx[j], posy[j])
