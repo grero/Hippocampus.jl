@@ -8,6 +8,7 @@ using GeometryBasics
 using StatsBase
 using StableRNGs
 using Dates
+using Printf
 
 @testset "DataUtils" begin
     cc = now()
