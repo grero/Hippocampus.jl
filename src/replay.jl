@@ -1815,6 +1815,78 @@ DPHT.filename(::Type{JointOccupancy{T}})  where T <: Real = "joint_occupancy.jld
 DPHT.level(::Type{JointOccupancy}) = "session"
 DPHT.level(::Type{JointOccupancy{T}})  where T <: Real = "session"
 
+
+function get_binned_data(qdata::UnityRaytraceData,binsize::Real, jocc::JointOccupancy;fixations_only=true,trial_start=2,kwargs...)
+    jocc_filtered = JointFilteredOccupancy(jocc,qdata;kwargs...)
+    valid_pidx = sort(unique(getindex.(jocc_filtered.index,2)))
+    valid_vidx = sort(unique(getindex.(jocc_filtered.index,1)))
+    nt = numtrials(qdata)  
+    mgaze = Vector{Matrix{Float64}}(undef, nt)
+    vidx = Vector{Vector{Int64}}(undef, nt)
+    pidx = Vector{Vector{Int64}}(undef, nt)
+    mpos = Vector{Matrix{Float64}}(undef, nt)
+    bins = Vector{Vector{Float64}}(undef, nt)
+    bidx = Vector{Vector{Int64}}(undef, nt)
+    for i in 1:nt
+        tg,gaze,pos, fixmask,fo = Hippocampus.get_trial(qdata,i;trial_start=trial_start)
+        if isempty(tg)
+            mgaze[i] = zeros(3,0)
+            mpos[i] = zeros(3,0)
+            bins[i] = tg
+            continue
+        end
+        pvindex = jocc.index[i]
+        _bidx = get_bin_idx(tg, binsize)
+        bmax = maximum(_bidx)
+        nn = zeros(1,bmax)
+        bins[i] = tg[[findfirst(_bidx.==b) for b in unique(_bidx)]]
+        _mgaze = zeros(3, length(bins[i]))
+        _mpos = zeros(3, length(bins[i]))
+        _vidx = fill(0, length(bins[i]))
+        _pidx = fill(0, length(bins[i]))
+        for jj in 1:length(tg)
+
+            bjj = _bidx[jj]
+            # TODO: This does not really work unless the mesh on which gaze and pos are defined on
+            #       are flat and continuous, i.e. without any holes
+            #       for instance, if we are near the corner of a pillar, we could end up with
+            #       an average position inside the pillar
+            #       this is probably not an issue with short bins, though, since there is limited movement
+            #       within, say, a 20ms window. However, there could be substantial eye movement variation within this window.
+            #       We could limit to fixations here. What if we have multiple fixations within a bin, or more likely, one fixation ends
+            #       and another one begins within the same bin. 
+            #       a better way is to choose spatial/view bin that is best represented
+            _mgaze[:,bjj] .+= gaze[:,jj]
+            _mpos[:,bjj] .+= pos[:,jj]
+            nn[bjj] += 1
+        end
+        for jj in 1:bmax
+            bjj =(_bidx.==jj)
+            if fixations_only
+                bjj .= bjj.&fixmask
+            end
+            bjidx = filter(kk->kk<length(bjj), findall(bjj)) # necessary because jocc.index is filtered based on speed, i.e. time differences
+            if !isempty(bjidx)
+                __vidx = getindex.(pvindex[bjidx],1)
+                _vidx[jj] = mode(__vidx)
+                __pidx = getindex.(pvindex[bjidx],2)
+                _pidx[jj] = mode(__pidx)
+            end
+        end
+        # filter out invalid
+        _pidx[(!in(valid_pidx)).(_pidx)] .= 0
+        _vidx[(!in(valid_vidx)).(_vidx)] .= 0
+        _mgaze ./= nn
+        _mpos ./= nn
+        mgaze[i] = _mgaze
+        mpos[i] = _mpos
+        bidx[i] = _bidx
+        vidx[i] = _vidx
+        pidx[i] = _pidx
+    end
+    mgaze, mpos, bins, bidx, vidx, pidx
+end
+
 struct JointFilteredOccupancy{T<:Real}
     index::Vector{CartesianIndex{4}}
     weight::Vector{T}
