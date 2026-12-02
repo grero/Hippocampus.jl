@@ -2903,9 +2903,6 @@ function get_num_spikes(vpvrp::ViewAndPlaceRepresentationNew, jocc::JointOccupan
             view_idx = getindex.(kw,1)
             place_idx = getindex.(kw,2)
             hd_idx = getindex.(kw,3)
-            # TODO: This doesn't work since we will be checking the combination of place/view later on.
-            # maybe we do not need to do that?
-            # just make sure that both pidx and view is among the allowed indices for this trial?
         end
         for _idx in  vpvrp.placeviewidx[i]
             aidx = jocc.index[i][_idx]
