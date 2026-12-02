@@ -3509,11 +3509,11 @@ end
 function ViewMapNew(vrp::ViewRepresentation, vpoc::ViewAndPlaceOccupancy{T};min_place_duration=0.05, min_view_duration=0.01, min_place_obs=5, min_view_obs=5) where T <: Real
     h = process_kwargs(ViewMapNew;min_place_duration=min_place_duration, min_place_obs=min_place_obs, min_view_obs=min_view_obs)
     gaze = get_gaze(vrp)
-    good_place_bins = findall(dropdims(sum(dropdims(sum(vpoc.weight_view,dims=1),dims=1) .> min_place_duration,dims=2),dims=2) .> min_place_obs)
-    good_view_bins = findall(dropdims(sum(dropdims(sum(vpoc.weight_view[:,good_place_bins,:],dims=2),dims=2) .> min_view_duration,dims=2),dims=2) .> min_view_obs)
+    good_place_bins = findall(dropdims(sum(dropdims(sum(vpoc.weight_view,dims=1),dims=1) .>= min_place_duration,dims=2),dims=2) .>= min_place_obs)
+    good_view_bins = findall(dropdims(sum(dropdims(sum(vpoc.weight_view,dims=2),dims=2) .>= min_view_duration,dims=2),dims=2) .>= min_view_obs)
     Z = count_on_manifold(vpoc.mm, gaze)
     # sum over place to get view occupancy
-    Zo = dropdims(sum(vpoc.weight_view,dims=(2,3)),dims=(2,3))
+    Zo = dropdims(sum(vpoc.weight_view[:,good_place_bins,:],dims=(2,3)),dims=(2,3))
     occupancy = zero(Zo)
     occupancy[good_view_bins] .= Zo[good_view_bins]
     Zg = zero(Z)
