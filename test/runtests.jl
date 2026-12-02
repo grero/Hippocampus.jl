@@ -34,6 +34,11 @@ end
     @test length(fmarkers) == 9
     @test ismissing(fmarkers[6])
 
+    # with larger gaps
+    fmarkers =  Hippocampus.fix_markers([1,2,3,1,2,1,1,3])
+    @test length(fmarkers) == 12
+    @test findall(ismissing.(fmarkers)) == [6, 8,9,11]
+
     # test repairing markers
     markers = [11, 21, 31, 12, 22, 42, 23, 33]
     timestamps = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7]
