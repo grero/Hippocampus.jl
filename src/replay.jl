@@ -539,13 +539,24 @@ function UnityRaytraceData(;do_save=true, redo=fname->false,append_tag=true, ray
     else
         if DPHT.level() == "session" && !isfile(raytrace_fname)
             sidx = parse(Int64, filter(isdigit, DPHT.get_level_name("session")))
-
+            # we need the unity data to figure out how which session we are in, based on the number of trials
+            udata = UnityData()
             qdata,edata = cd("..") do 
                 edata = EyelinkData(;kwargs...)
                 qdata = UnityRaytraceData(;do_save=do_save, redo=redo, raytrace_fname=raytrace_fname)
                 qdata, edata
             end
-            qdata = get_session(qdata, edata, sidx)
+            @assert numtrials(qdata) == numtrials(edata)
+            sidx = 1
+            done = false
+            while !done
+                qdata_session = get_session(qdata, edata, sidx)
+                if numtrials(qdata_session) == numtrials(udata)
+                    qdata = qdata_session
+                    done = true
+                end
+                sidx += 1
+            end
             if do_save
                 save_jld2(qdata;append_tag=append_tag)
             end
@@ -719,8 +730,15 @@ function get_session(qdata::UnityRaytraceData, edata::EyelinkData, idx::Integer)
     # find the continuos indices as well
     # the qdata time begins at the start of the trial trial
     # since the analog time is always relative to the first trial
-    aidx = triggers[1,1] .<= qdata.analogtime .< triggers[end,3]
-    triggers .-= triggers[1,1]
+    # what do we do if the last index is missing?
+    tend = maximum(something.(filter(!ismissing, triggers)))
+    aidx = triggers[1,1] .<= qdata.analogtime .< tend
+    for ii in eachindex(triggers)
+        if !ismissing(triggers[ii])
+            triggers[ii] -= triggers[1,1]
+        end
+    end
+    #triggers[nmidx] .-= triggers[1,1]
     analogtime = qdata.analogtime[aidx]
     directions = qdata.directions[aidx]
     positions = qdata.positions[:,aidx]
