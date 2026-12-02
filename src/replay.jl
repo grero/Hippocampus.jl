@@ -3608,6 +3608,13 @@ function ViewAndPlaceMap(;redo=false, do_save=true,kwargs...)
     vmpv
 end
 
+"""
+Place conditioned view map
+"""
+struct ViewPlaceMap <: AbstractViewMap
+    weight
+end
+
 function explore(vmvp::ViewAndPlaceMap{T},ii) where T <: Real
     fig = Figure()
     lg = GridLayout(fig[1,1])
