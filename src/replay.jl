@@ -3037,8 +3037,19 @@ function get_num_spikes_per_bin(::Type{T}, vpvrp::ViewAndPlaceRepresentationNew,
             pidx = _pidx
         end
         pidx[jidx] .= 0
-        trajectories[i],idx = compress_trajectory(pidx;ignore_values=[0])
         ff = in(vpvrp.placeviewidx[i])
+        if do_compress_trajectories
+            trajectories[i],idx = compress_trajectory(pidx;ignore_values=[0])
+        else
+            # compress based on binsize
+            if binsize !== nothing
+                idx = aggregate_bins(jocc.binsize[i], binsize)
+                trajectories[i] = [isempty(_idx) ? 0 : mode(pidx[_idx]) for _idx in idx]
+            else
+                trajectories[i] = pidx
+                idx = 1:length(pidx)
+            end
+        end
         _spike_counts = zeros(length(idx))
         for (jj,_idx) in enumerate(idx)
             _spike_counts[jj] += sum(ff.(_idx))
