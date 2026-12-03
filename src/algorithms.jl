@@ -474,3 +474,54 @@ function create_summary_table(celldirs::Vector{String};redo=fname->false, spatia
     end
     spatially_selective, num_spatial_response_fields, view_selective, num_gaze_response_fields
 end
+
+"""
+    gather_objects(objtypes...;kwargs...)
+
+Collect the objects reprensented by `objtypes`, in at their own appropriate level relative
+to the current level, using keyword arguments `kwargs`.
+"""
+function gather_objects(objtypes...;kwargs...)
+    session_path = DPHT.get_level_path("session")
+    # we cheat a bit here
+    parts = splitpath(session_path)
+    is_multisession = false
+    if occursin("combined", parts[end])
+        is_multisession = true
+        sessiondirs = cd(session_path) do
+            # go into each session and load objects
+            sessiondirs = process_combined_session()
+        end
+    else
+        sessiondirs = [session_path]
+    end
+    nsessions = length(sessiondirs)
+    # compute/get all dependencies
+    vv = Vector{Vector{Any}}(undef, length(objtypes))
+    for (ii,T) in enumerate(objtypes)
+        vv[ii] = Vector{T}(undef, nsessions)
+    end
+    for (ii,sd) in enumerate(sessiondirs)
+        _sd = last(splitpath(sd))
+        celldir_new = replace(pwd(), parts[end]=>_sd)
+        # patch in 
+        sessiondir = replace(session_path, "session_combined"=>_sd)
+        # proecess session level 
+        cd(sessiondir) do
+            @show pwd()
+            for jj in eachindex(vv)
+                if DPHT.level(objtypes[jj]) == "session"
+                    vv[jj][ii] = objtypes[jj](;kwargs...)
+                end
+            end
+        end
+        cd(celldir_new) do
+            for jj in eachindex(vv)
+                if DPHT.level(objtypes[jj]) == "cell"
+                    vv[jj][ii] = objtypes[jj](;kwargs...)
+                end
+            end
+        end
+    end
+    vv
+end
