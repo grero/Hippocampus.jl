@@ -2257,6 +2257,9 @@ function JointOccupancy(gdata::UnityRaytraceData, udata::UnityData;trial_start=1
             hidx = argmax(cos.(_hd .- hd_bins))
             _idx, _idxv = (0,0)
             px,py = _pos[1:2] # don't use the z-coordinate here
+            if isnan(px) || isnan(py)
+                continue
+            end
             # place bin
             idx,dd = searchdists(Meshes.Point(px,py), kn_floor)
             _pidx = first(idx)
