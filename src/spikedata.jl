@@ -34,6 +34,8 @@ end
 tovec(x::Number) = [x]
 tovec(x::AbstractArray{<:Any}) = vec(x)
 
+DPHT.level(::Type{Spiketrain}) = "cell"
+
 function Spiketrain(fname::String)
     q = MAT.matread(fname)
     reference = get(q, "reference", "None")
