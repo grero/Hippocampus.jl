@@ -613,9 +613,6 @@ function UnityRaytraceData(;do_save=true, redo=fname->false,append_tag=true, ray
                     # TODO: Grab more data here
                     timestamps[jj] = row[2]
                     px,py,pz,a = (row[6],row[7],row[8],row[9])
-                    if any(ismissing.((px,py,pz,a)))
-                        continue
-                    end
                     θ = π*a/180.0
                     rgx,rgy = (row[4],row[5])
                     # FIXME: This does not appear to be the actual eyelink timestamp!
