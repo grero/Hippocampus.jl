@@ -607,9 +607,11 @@ function UnityRaytraceData(;do_save=true, redo=fname->false,append_tag=true, ray
                 timestamps = zeros(UInt64,n)
                 fixated_object = fill("unknown", n)
                 i = 1
+                jj = 1
+                nmissing = 0
                 for row in unity_eyelinkfile
                     # TODO: Grab more data here
-                    timestamps[i] = row[2]
+                    timestamps[jj] = row[2]
                     px,py,pz,a = (row[6],row[7],row[8],row[9])
                     if any(ismissing.((px,py,pz,a)))
                         continue
@@ -621,14 +623,20 @@ function UnityRaytraceData(;do_save=true, redo=fname->false,append_tag=true, ray
                     if (gx !== missing) && (gy !== missing) && (gz !== missing)
                         # gx,gy,gz is relative to player ?
                         # swap z and y
-                        position[:,i] .= (px,pz,py)
-                        direction[i] = θ
-                        fixated_object[i] = row[3]
-                        raw_gaze[:,i] .= (rgx, rgy)
+                        position[:,jj] .= (px,pz,py)
+                        direction[jj] = θ
+                        fixated_object[jj] = row[3]
+                        raw_gaze[:,jj] .= (rgx, rgy)
 
-                        fixated_points[:,i] .= (gx,gz,gy) # unity has the z-axis into the scene
+                        fixated_points[:,jj] .= (gx,gz,gy) # unity has the z-axis into the scene
                         i += 1
+                    else
+                        nmissing += 1
                     end
+                    if nmissing > 100
+                        #error("More than 100 gaze points missing as of line $jj")
+                    end
+                    jj += 1
                 end
 
                 timestamps .-= timestamps[1]
