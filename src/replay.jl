@@ -588,6 +588,7 @@ function UnityRaytraceData(;do_save=true, redo=fname->false,append_tag=true, ray
                 edata = cd(DPHT.process_level("session")) do
                     EyelinkData(;kwargs...)
                 end
+                println("Number of eyelink trials: $(numtrials(edata))")
                 if !isempty(extradir)
                     raytrace_fname = joinpath(extradir, raytrace_fname)
                 end
@@ -643,6 +644,8 @@ function UnityRaytraceData(;do_save=true, redo=fname->false,append_tag=true, ray
                 fixating = Vector{Vector{Bool}}(undef, nt)
                 #t0 = edata.analogtime[1]
                 triggers = edata.timestamps .- edata.timestamps[1,1]
+                println("Edata trigger duration: $(maximum(something.(filter(!ismissing, triggers))))")
+                println("Raycast timestamp duration: $(maximum(timestamps))")
                 for i in 1:nt
                     if any(ismissing.(edata.triggers[i,:]))
                         trial_rawfixations[i] = zeros(2,0)
@@ -652,6 +655,7 @@ function UnityRaytraceData(;do_save=true, redo=fname->false,append_tag=true, ray
                         trial_times[i] = zeros(0)
                         trial_fixated_object[i] = String[]
                         fixating[i] = Bool[]
+                        println("Missing data for trial $i")
                         continue
                     end
                     # unit raytraced data use time relative to start of recording
