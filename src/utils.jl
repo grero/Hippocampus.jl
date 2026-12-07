@@ -123,6 +123,7 @@ function reshape_triggers(markers::AbstractVector{T1}, timestamps::AbstractVecto
     nt = size(trial_markers,1)
     # check the the minor markers are the same
     minor_marker = trial_markers - 10.0*main_marker
+    @debug size(minor_marker)
     p3 = 0
     for x in eachrow(minor_marker)
         q = filter(!ismissing, x)
