@@ -349,3 +349,27 @@ function plot_model_cell_directional_place_field()
         fig
     end
 end
+
+function illustrate_instability()
+    testdata_dir = joinpath(@__DIR__, "..","data","testdata","ModelSubject","20260422")
+    test_sessiondir = joinpath(testdata_dir, "session01")
+    # a simulated cell with an expllicitly decaying spatial response, with a half time of 277 s.
+    testcell = joinpath(test_sessiondir, "array01/channel001/cell06")
+    rf_spatial_1 = cd(testcell) do
+        Hippocampus.get_response_fields(Hippocampus.SpatialResponseFields, 1000;nrefinements=(p=3,g=2),smooth=true, smoothing_method=:laplace, α=0.1, niter=50, redo=fname->rc(fname), min_speed=1.0, min_place_obs=5, min_view_obs=5, min_place_duration=0.05, min_view_duration=0.02,trial_start=2, pv_threshold=0.001, use_trials=:firstHalf)
+    end
+    rf_spatial_2 = cd(testcell) do
+        Hippocampus.get_response_fields(Hippocampus.SpatialResponseFields, 1000;nrefinements=(p=3,g=2),smooth=true, smoothing_method=:laplace, α=0.1, niter=50, redo=fname->rc(fname), min_speed=1.0, min_place_obs=5, min_view_obs=5, min_place_duration=0.05, min_view_duration=0.02,trial_start=2, pv_threshold=0.001, use_trials=:secondHalf)
+    end
+
+    with_theme(_plot_theme) do
+        fig = Figure(size=(900,400))
+        lg1 = GridLayout(fig[1,1])
+        Label(lg1[1,1,Top()], "First half")
+        Hippocampus.plot_response_fields!(lg1, rf_spatial_1;filter_spurious=true, colormap=:rain)
+        lg2 = GridLayout(fig[1,2])
+        Label(lg2[1,1,Top()], "Second half")
+        Hippocampus.plot_response_fields!(lg2, rf_spatial_2;filter_spurious=true, colormap=:rain)
+        fig
+    end
+end
