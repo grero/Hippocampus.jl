@@ -2,6 +2,21 @@ using Printf
 using GeometryBasics
 using GeometryBasics: Point, Rect, Vec, faces,Mat
 using LinearAlgebra
+using SparseArrays
+
+function get_bin_idx(tt::AbstractVector{T}, binsize::T) where T <: Real
+    idx = fill(0, length(tt))
+    t0 = first(tt)
+    k = 1
+    for (ii,_tt) in enumerate(tt)
+        if (_tt - t0) >= binsize
+            t0 = _tt
+            k += 1
+        end
+        idx[ii] = k
+    end
+    idx
+end
 
 function get_allcelldirs()
     if ispath("/Volumes/Hippocampus")
