@@ -69,7 +69,7 @@ function kmean_it(X::Matrix{T}, k::Integer,m::Integer;n_iter=1000) where T <: Re
     μ 
 end
 
-function reshape_triggers(markers::AbstractVector{T1}, timestamps::AbstractVector{T2},session_start::Vector{UInt64}=UInt64[];perform_fix=false) where T1 <: Real where T2 <: Real
+function reshape_triggers(markers::AbstractVector{T1}, timestamps::AbstractVector{T2},session_start::Vector{UInt64}=UInt64[];perform_fix=false,kwargs...) where T1 <: Real where T2 <: Real
     # the first marker is a session start; the remaining come in trios
     nn = length(markers)
     if markers[1] == 84
