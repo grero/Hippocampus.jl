@@ -125,11 +125,17 @@ function reshape_triggers(markers::AbstractVector{T1}, timestamps::AbstractVecto
     minor_marker = trial_markers - 10.0*main_marker
     @debug size(minor_marker)
     p3 = 0
-    for x in eachrow(minor_marker)
+    goodidx = falses(size(minor_marker,1))
+    for (ii,x) in enumerate(eachrow(minor_marker))
         q = filter(!ismissing, x)
-        p3 += all(q.==q[1])
+        # make sure that the minor marker, i.e. which poster was presented, is consistent for the trial
+        goodidx[ii] = all(q.==q[1])
     end
-    p3 == nt || error("Inconsistent cue markers")
+    p3 = sum(goodidx)
+    if p3 != nt
+        badrows = minor_marker[(~).(goodidx),:]
+        error("Inconsistent cue markers. p3==$(p3), nt==$(nt). Bad rows: $(badrows)")
+    end
     trial_markers, trial_timestamps
 end
 
