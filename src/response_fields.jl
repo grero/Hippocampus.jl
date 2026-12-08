@@ -699,3 +699,88 @@ function plot_response_fields!(lg, rf_place::SpatialResponseFields, rf_gaze::Gaz
     lgg = GridLayout(lg[1,2])
     plot_response_fields!(lgg, rf_gaze;kwargs...)
 end
+
+"""
+    compare_spatial_maps(;kwargts...)
+
+Compare spatial maps for combined_session cells
+"""
+function compare_spatial_maps(;_plot_theme=plot_theme, kwargs...)
+    nrefinements = get(kwargs, :nrefinements, (p=3,g=2))
+    m_floor = Shadow("xy")(floor_topology3(;nrefinements=nrefinements.p)); 
+    sp, rp, jocc, qdata,udata = gather_objects(Spiketrain, RippleData, JointOccupancy, UnityRaytraceData,UnityData;kwargs...)
+    jm = map(zip(sp, rp, jocc, qdata)) do (sp,rp,jocc,qdata)
+        JointMap(sp, rp, jocc, qdata;kwargs...)
+    end
+    spm0 = map(zip(sp, rp, udata)) do (sp, rp, udata)
+        spr = SpatialRepresentation(sp, rp, udata;kwargs...)
+        spoc = SpatialOccupancyNew(udata, m_floor;kwargs...)
+        SpatialMapNew(spr, spoc;kwargs...)
+    end
+    # joint map
+    jms = reduce(merge, jm)
+    spm0_merged = reduce(merge, spm0)
+    spm = SpatialMapNew.(jm, Ref(m_floor))
+    spm_smooth = SmoothedMap.(spm;method=:laplace, α=0.1, niter=50)
+    spm0_smooth = SmoothedMap.(spm0;method=:laplace, α=0.1, niter=50)
+    spms = SpatialMapNew(jms, m_floor)
+    spms_smooth = SmoothedMap(spms;method=:laplace, α=0.1, niter=50)
+    spm0_merged_smooth = SmoothedMap(spm0_merged;method=:laplace, α=0.1, niter=50)
+    nt = numtrials.(rp)
+    with_theme(_plot_theme) do
+        fig = Figure(size=(230*length(spm), 770))
+        axes = [Axis(fig[1,i], aspect=1) for i in 1:length(jm)]
+        axes0 = [Axis(fig[2,i], aspect=1) for i in 1:length(jm)]
+        axes_smoothed = [Axis(fig[3,i], aspect=1) for i in 1:length(jm)]
+        axes0_smoothed = [Axis(fig[4,i], aspect=1) for i in 1:length(jm)]
+        for (ii, (ax,ax0, axs, ax0s, spm,spms,spm0, spm0s)) in enumerate(zip(axes, axes0, axes_smoothed, axes0_smoothed, spm, spm_smooth, spm0, spm0_smooth))
+            for _ax in (ax, ax0, axs, ax0s)
+                hidespines!(_ax)
+                hidedecorations!(_ax)
+                hidedecorations!(_ax)
+            end
+            viz!(ax, m_floor;color=:lightgray)
+            viz!(ax, m_floor;color=get_rate_map(spm))
+
+            viz!(ax0, m_floor;color=:lightgray)
+            viz!(ax0, m_floor;color=get_rate_map(spm0))
+
+            viz!(ax0s, m_floor;color=:lightgray)
+            viz!(ax0s, m_floor;color=get_rate_map(spm0s))
+
+            ll =  Label(fig[1,ii,Top()], "ntrials = $(nt[ii])")
+            ll.alignmode = Mixed(top=0)
+            viz!(axs, m_floor;color=:lightgray)
+            viz!(axs, m_floor;color=get_rate_map(spms))
+
+        end
+        ax = Axis(fig[1,length(jm)+1], aspect=1)
+        ax0m = Axis(fig[2,length(jm)+1], aspect=1)
+        axs = Axis(fig[3,length(jm)+1], aspect=1)
+        ax0ms = Axis(fig[4,length(jm)+1], aspect=1)
+
+        for _ax in (ax,axs, ax0m, ax0ms)
+            hidespines!(_ax)
+            hidedecorations!(_ax)
+        end
+        viz!(ax, m_floor;color=:lightgray)
+        viz!(ax, m_floor;color=get_rate_map(spms))
+
+        viz!(ax0m, m_floor;color=:lightgray)
+        viz!(ax0m, m_floor;color=get_rate_map(spm0_merged))
+
+        ll = Label(fig[1,length(jm)+1,Top()], "Combined")
+        ll.alignmode = Mixed(top=0)
+        viz!(axs, m_floor;color=:lightgray)
+        viz!(axs, m_floor;color=get_rate_map(spms_smooth))
+
+        viz!(ax0ms, m_floor;color=:lightgray)
+        viz!(ax0ms, m_floor;color=get_rate_map(spm0_merged_smooth))
+
+        Label(fig[1,1,Left()], "Raw (p+v)", rotation=π/2, tellheight=false)
+        Label(fig[2,1,Left()], "Raw (p)", rotation=π/2, tellheight=false)
+        Label(fig[3,1,Left()], "Smoothed (p+v)", rotation=π/2, tellheight=false)
+        Label(fig[4,1,Left()], "Smoothed (p)", rotation=π/2, tellheight=false)
+        fig
+    end
+end
