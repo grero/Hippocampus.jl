@@ -642,7 +642,7 @@ function UnityRaytraceData(;do_save=true, redo=fname->false,append_tag=true, ray
                     end
                 end
 
-                timestamps .-= timestamps[1]
+                timestamps .-= first(timestamps)
 
                 # break up into trials using edata
                 nt = numtrials(edata)
@@ -654,7 +654,7 @@ function UnityRaytraceData(;do_save=true, redo=fname->false,append_tag=true, ray
                 trial_fixated_object = Vector{Vector{String}}(undef, nt)
                 fixating = Vector{Vector{Bool}}(undef, nt)
                 #t0 = edata.analogtime[1]
-                triggers = edata.timestamps .- edata.timestamps[1,1]
+                triggers = edata.timestamps .- first(edata.analogtime)
                 println("Edata trigger duration: $(maximum(something.(filter(!ismissing, triggers))))")
                 println("Raycast timestamp duration: $(maximum(timestamps))")
                 for i in 1:nt
