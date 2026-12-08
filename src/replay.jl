@@ -543,6 +543,7 @@ function UnityRaytraceData(;do_save=true, redo=fname->false,append_tag=true, ray
     if do_compute
         do_compute = false
         if DPHT.level() == "session" && !isfile(raytrace_fname)
+            println("In session")
             sidx = parse(Int64, filter(isdigit, DPHT.get_level_name("session")))
             # we need the unity data to figure out how which session we are in, based on the number of trials
             udata = UnityData()
@@ -609,19 +610,19 @@ function UnityRaytraceData(;do_save=true, redo=fname->false,append_tag=true, ray
                 i = 1
                 jj = 1
                 nmissing = 0
-                for row in unity_eyelinkfile
+                for (jj,row) in enumerate(unity_eyelinkfile)
                     # TODO: Grab more data here
                     timestamps[jj] = row[2]
                     px,py,pz,a = (row[6],row[7],row[8],row[9])
+                    position[:,jj] .= (px,pz,py)
                     θ = π*a/180.0
+                    direction[jj] = θ
                     rgx,rgy = (row[4],row[5])
                     # FIXME: This does not appear to be the actual eyelink timestamp!
                     gx,gy,gz = (row[10],row[11],row[12])
                     if (gx !== missing) && (gy !== missing) && (gz !== missing)
                         # gx,gy,gz is relative to player ?
                         # swap z and y
-                        position[:,jj] .= (px,pz,py)
-                        direction[jj] = θ
                         fixated_object[jj] = row[3]
                         raw_gaze[:,jj] .= (rgx, rgy)
 
@@ -633,7 +634,6 @@ function UnityRaytraceData(;do_save=true, redo=fname->false,append_tag=true, ray
                     if nmissing > 100
                         #error("More than 100 gaze points missing as of line $jj")
                     end
-                    jj += 1
                 end
 
                 timestamps .-= timestamps[1]
