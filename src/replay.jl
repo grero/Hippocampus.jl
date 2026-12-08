@@ -2204,6 +2204,17 @@ function get_spatial_map(jocc::JointOccupancy, nrefinements)
     X
 end
 
+function get_view_map(jocc::JointOccupancy, nrefinements)
+    mm = get_maze_mesh(;nrefinements=nrefinements.g)
+    X = zeros(nelements(mm))
+    for (k,v) in jocc.weight 
+        vidx = getindex(k, 1)
+        X[vidx] += v
+    end
+    X
+end
+
+
 function JointOccupancy(gdata::UnityRaytraceData, udata::UnityData;trial_start=1,nrefinements=(p=3, g=2),min_speed=-1, kwargs...)
     nt = min(numtrials(gdata), numtrials(udata))
     hd_bins = range(0.0, stop=2π, length=24)
