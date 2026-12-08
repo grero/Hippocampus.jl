@@ -522,6 +522,12 @@ function process_kwargs(::Type{UnityRaytraceData},h=zero(UInt32);raytrace_fname=
     h
 end
 
+"""
+    UnityRaytraceData(;do_save=true, redo=fname->false,append_tag=true, raytrace_fname="unityfile_eyelink_new.csv", extradir::String="",fix_eyelink=false, apply_fix=false, kwargs...)
+
+Process the ray cast data in `raytrace_fname`and use an eyelink .edf file discovered in the same directory
+to break the positions and estimated gaze locations into trials.
+"""
 function UnityRaytraceData(;do_save=true, redo=fname->false,append_tag=true, raytrace_fname="unityfile_eyelink_new.csv", extradir::String="",fix_eyelink=false, apply_fix=false, kwargs...)
     fname = DPHT.filename(UnityRaytraceData)
     do_compute = true 
