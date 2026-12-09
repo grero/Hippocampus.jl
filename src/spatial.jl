@@ -739,6 +739,19 @@ function plotmap!(ax, spm::Observable{<:AbstractSpatialMap};show_pillars=true, m
     viz!(ax, spm[].mm;color=color,kwargs...)
 end
 
+function plotmap!(lg::GridLayout, spm::Observable{<:Tuple{<:Any, <:Any}};kwargs...)
+    lg1 = GridLayout(lg[1,1])
+    lg2 = GridLayout(lg[1,2])
+    spm1 = lift(spm) do _spm
+        _spm[1]
+    end
+    spm2 =lift(spm) do _spm
+        _spm[2]
+    end
+    plotmap!(lg1, spm1;kwargs...)
+    plotmap!(lg2, spm2;kwargs...)
+end
+
 function plotmap!(lg::GridLayout, spm;kwargs...)
     axtype, axargs = get_axis_type(typeof(spm))
     ax = axtype(lg[1,1];axargs...)
