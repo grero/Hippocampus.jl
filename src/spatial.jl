@@ -714,11 +714,15 @@ function compute_entropy(sp::Union{SpatialMap, SpatialOccupancy})
     -sum(filter(isfinite, pp.*log2.(pp)))
 end
 
-function plotmap!(ax, spm::AbstractSpatialMap;show_pillars=true, kwargs...)
-    viz!(ax, spm.mm;color=get_rate_map(spm),kwargs...)
-    if show_pillars
-        plot_pillars(ax)
+function plotmap!(ax::Axis, spm::Union{AbstractSpatialMap, SmoothedMap{<:Real, <:AbstractSpatialMap}};show_pillars=true, mazecolor=nothing, kwargs...)
+    if mazecolor !== nothing
+        viz!(ax, spm.mm;color=mazecolor,kwargs...)
     end
+    pl = viz!(ax, spm.mm;color=get_rate_map(spm),kwargs...)
+    if show_pillars
+        plot_pillars!(ax)
+    end
+    pl
 end
 
 function plotmap!(ax, spm::Observable{<:AbstractSpatialMap};show_pillars=true, mazecolor::Union{Nothing,Symbol,Colorant}=nothing, kwargs...)
