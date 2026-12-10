@@ -1774,12 +1774,17 @@ end
 
 function grow_region(F::Vector{<:Number}, A::AbstractMatrix{<:Number}, threshold::Number)
     Fm = copy(F)
-    peak,idx = findmax(F)
+    fidx = findall(isfinite,F)
+    # make sure we actually hit the threshold
+    threshold = max(threshold, minimum(F[fidx]))
+    peak,idx = findmax(F[fidx])
+    idx = fidx[idx]
     regions = Vector{Int64}[]
     while peak > threshold
         push!(regions, grow_region(idx, Fm, A, threshold))
-        Fm[regions[end]] .= minimum(F)
-        peak,idx = findmax(Fm)
+        Fm[regions[end]] .= minimum(F[fidx])
+        peak,idx = findmax(Fm[fidx])
+        idx = fidx[idx]
     end
     regions
 end
