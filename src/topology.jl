@@ -1784,6 +1784,11 @@ function grow_region(F::Vector{<:Number}, A::AbstractMatrix{<:Number}, threshold
     regions
 end
 
+function grow_region(F::Vector{<:Number}, mm::Domain, threshold::Number)
+    A = adjacencymatrix(mm)
+    grow_region(F, A, threshold)
+end
+
 function grow_region(F::Matrix{<:Number}, threshold::Number)
     g = Meshes.CartesianGrid(size(F)...)
     A = adjacencymatrix(g)
