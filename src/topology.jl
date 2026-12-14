@@ -1285,8 +1285,19 @@ function plotmesh(lg, ii::Observable{Int64}, mm::SimpleMesh, color::Matrix{T};kw
 
 end
 
-function plotpoints!(lscene, pidx::AbstractVector{<:Integer}, mm::SimpleMesh;kwargs...)
-    viz!(lscene, centroid.(mm[pidx]);kwargs...)
+function plotpoints!(lscene, pidx::Union{T, Observable{T}}, mm::SimpleMesh;offset=0.1, kwargs...) where T <: AbstractVector{<:Integer}
+    mqs = @lift begin
+        mq = Meshes.Ngon.([Meshes.vertices(mm[ii]) for ii in $pidx])
+        mqs = _scale.(mq, Ref(0.5));
+        # TODO: Shift these slightly along the normal of the surface
+        # so that we do not need to use overdraw
+        for (ii,_pidx) in enumerate($pidx)
+            nn = get_normal(mm[_pidx])
+            mqs[ii] = Translate((offset*nn)...)(mqs[ii])
+        end
+        mqs
+    end
+    viz!(lscene, mqs;kwargs...)
 end
 
 function plotpoints!(lscene, pidx::AbstractVector{<:Integer}, mm::UnfoldedMaze;kwargs...)
