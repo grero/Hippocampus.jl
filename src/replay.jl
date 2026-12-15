@@ -3259,22 +3259,22 @@ function JointSmoothedMap(jm::JointMap;method=:gaussian, σ=5, m=4, edge_correct
         smooth_params = (method=method,α=α,rmax=rmax) 
     elseif method == :laplace
         α = get(kwargs, :α, 0.01)
-        niter = get(kwargs, :niter, 1000)
-        @debug α niter
+        niter_view = get(kwargs, :niter_view, 25)
+        niter_place = get(kwargs, :niter_place, 50)
         # first place
         t0 = time()
-        Xg = laplace_smoothing(weight, Lf,α;niter=niter)
-        Yg = laplace_smoothing(occupancy, Lf,α;niter=niter)
+        Xg = laplace_smoothing(weight, Lf,α;niter=niter_place)
+        Yg = laplace_smoothing(occupancy, Lf,α;niter=niter_place)
         t1 = time() - t0
         @debug t1
         #then view
         t0 = time()
-        Xg = permutedims(laplace_smoothing(permutedims(Xg, [2,1]), Lm,α;niter=niter))
-        Yg = permutedims(laplace_smoothing(permutedims(Yg, [2,1]), Lm,α;niter=niter))
+        Xg = permutedims(laplace_smoothing(permutedims(Xg, [2,1]), Lm,α;niter=niter_view))
+        Yg = permutedims(laplace_smoothing(permutedims(Yg, [2,1]), Lm,α;niter=niter_view))
         t2 = time() - t0
         @debug t2
 
-        smooth_params = (method=method, α=α, niter=niter)
+        smooth_params = (method=method, α=α, niter_view=niter_view, niter_place=niter_place)
     else
         error("Unkonwn smoothing method $method")
     end
