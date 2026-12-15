@@ -86,7 +86,6 @@ function generate_spikes(qdata::UnityRaytraceData, rpdata::RippleData, jocc::Joi
             end
             push!(allidx, CartesianIndex(qidx, i, jk))
             if !isfinite(_λ)
-                @show i jk
                 break
             end
             _t = t0
