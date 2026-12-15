@@ -1084,6 +1084,56 @@ function get_joint_vs_independent_information_default()
     get_joint_vs_independent_information(;kwargs...)
 end
 
+
+function find_jointly_connected_regions(jm::JointMap;do_smooth=false, α=0.1, niter_view=25, niter_place=50)
+    m_floor = Meshes.Shadow("xy")(floor_topology3(;nrefinements=jm.dims[2]))
+    mm = get_maze_mesh(;nrefinements=jm.dims[1])
+    # get adjacency matrices
+    A_loc = adjacencymatrix(m_floor) 
+    A_gaze = adjacencymatrix(mm)
+    if do_smooth
+        jms = JointSmoothedMap(jm;method=:laplace, α=α, niter_place=niter_place, niter_view=niter_view)
+        weight = jms.weight
+        occupancy = jms.occupancy
+        weight[jms.unvisited] .= 0.0
+        occupancy[jms.unvisited] .= 0.0
+    else
+        weight,occupancy = get_maps(jm)
+    end
+    weight,occupancy = permutedims.((weight, occupancy))
+    # fit a null model, i.e. with no interactin
+    null = _fit_no_conjunction(occupancy, weight)
+    fidx = findall(occupancy .> 0)
+    score = map(fidx) do f
+        first(_joint_scan_score(null.S, null.μ, f.I[1], f.I[2]))
+    end
+    loc_regions = Vector{Int64}[]
+    gaze_regions = Vector{Int64}[]
+    scores = Float64[]
+    qidx = collect(1:length(fidx))
+    while true
+        sidx = argmax(score[qidx])
+        if score[qidx[sidx]] <= 0
+            break
+        end
+        pp = fidx[qidx[sidx]]
+        # grab the highets score pair to use as a seed
+        results = joint_spike_region_scan(weight, occupancy, A_loc, A_gaze, [Tuple(pp)];null=null)
+        qidx = filter(qidx) do ii
+            jj = fidx[ii]
+            !(jj.I[1] in results.candidates[1].loc_vertices) && !(jj.I[2] in results.candidates[1].gaze_vertices)
+        end
+        push!(loc_regions, results.candidates[1].loc_vertices)
+        push!(gaze_regions, results.candidates[1].gaze_vertices)
+        push!(scores, results.candidates[1].score)
+        if isempty(qidx)
+            break
+        end
+        println("Remaining: $(length(qidx))")
+    end
+    loc_regions, gaze_regions, scores
+end
+
 ## plots
 function plot_conjunction_old(pvc::PlaceViewConjunction,idx=1;smooth=true,smoothing_method=:laplace, α=0.1, niter=100)
 
