@@ -1095,14 +1095,14 @@ function find_jointly_connected_regions(jm::JointMap;do_smooth=false, α=0.1, ni
         jms = JointSmoothedMap(jm;method=:laplace, α=α, niter_place=niter_place, niter_view=niter_view)
         weight = jms.weight
         occupancy = jms.occupancy
-        weight[jms.unvisited] .= 0.0
         occupancy[jms.unvisited] .= 0.0
+        weight[occupancy.==0] .= 0.0
     else
         weight,occupancy = get_maps(jm)
     end
     weight,occupancy = permutedims.((weight, occupancy))
     # fit a null model, i.e. with no interactin
-    null = _fit_no_conjunction(occupancy, weight)
+    null = _fit_no_conjunction(weight, occupancy)
     fidx = findall(occupancy .> 0)
     score = map(fidx) do f
         first(_joint_scan_score(null.S, null.μ, f.I[1], f.I[2]))
@@ -1111,27 +1111,53 @@ function find_jointly_connected_regions(jm::JointMap;do_smooth=false, α=0.1, ni
     gaze_regions = Vector{Int64}[]
     scores = Float64[]
     qidx = collect(1:length(fidx))
+    seeds = Tuple{Int64, Int64}[]
     while true
         sidx = argmax(score[qidx])
         if score[qidx[sidx]] <= 0
             break
         end
         pp = fidx[qidx[sidx]]
+        push!(seeds, Tuple(pp))
         # grab the highets score pair to use as a seed
         results = joint_spike_region_scan(weight, occupancy, A_loc, A_gaze, [Tuple(pp)];null=null)
         qidx = filter(qidx) do ii
             jj = fidx[ii]
             !(jj.I[1] in results.candidates[1].loc_vertices) && !(jj.I[2] in results.candidates[1].gaze_vertices)
         end
-        push!(loc_regions, results.candidates[1].loc_vertices)
-        push!(gaze_regions, results.candidates[1].gaze_vertices)
-        push!(scores, results.candidates[1].score)
         if isempty(qidx)
             break
         end
-        println("Remaining: $(length(qidx))")
+        if debug
+            println("Remaining: $(length(qidx))")
+        end
     end
-    loc_regions, gaze_regions, scores
+    # run again, with the seeds from above
+    results = joint_spike_region_scan(weight, occupancy, A_loc, A_gaze, seeds;null=null)
+end
+
+function run_joint_surrogates(qdata, rpdata, jocc, spms, vms, jocc_filtered;nruns=100)
+    max_size_gaze = fill(0, nruns)
+    max_size_loc = fill(0, nruns)
+    max_score = fill(0.0, nruns)
+    i = 1
+    while i <= nruns
+        try
+            jm_surrogate = Hippocampus.simulate_joint_map(qdata, rpdata, jocc, spms, vms;jocc_filtered=jocc_filtered)
+            results =  find_jointly_connected_regions(jm_surrogate;do_smooth=true,debug=false) 
+            #if !isempty(loc_regions)
+            for candidate in results.candidates
+                max_size_gaze[i] = max(max_size_gaze[i], length(candidate.gaze_vertices))
+                max_size_loc[i] = max(max_size_loc[i], length(candidate.loc_vertices))
+                max_score[i] = max(max_score[i], candidate.score)
+            end
+            #end
+        catch ee
+        else
+            i += 1
+        end
+    end
+    max_size_loc, max_size_gaze, max_score
 end
 
 ## plots
