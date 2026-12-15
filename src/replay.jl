@@ -3124,7 +3124,7 @@ function JointMap(;redo::Function=fname->false, do_save=true, kwargs...)
     jm
 end
 
-function get_maps(jm::JointMap;)
+function get_maps(jm::JointMap;trial_filter::Function=ii->true)
     #TODO: Make this more general;optionally include head direction as well
    m_floor = Shadow("xy")(floor_topology3(;nrefinements=jm.dims[2]))
     np = nelements(m_floor)
@@ -3137,8 +3137,11 @@ function get_maps(jm::JointMap;)
         gidx = getindex(idx,1)
         pidx = getindex(idx,2)
         hidx = getindex(idx, 3)
-        X[gidx,pidx] += w
-        Y[gidx,pidx] += o
+        tidx = getindex(idx, 4)
+        if trial_filter(tidx)
+            X[gidx,pidx] += w
+            Y[gidx,pidx] += o
+        end
     end
     X,Y
 end
