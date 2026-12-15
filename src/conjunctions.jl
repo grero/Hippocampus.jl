@@ -1609,3 +1609,24 @@ end
 function plot_response_fields!(lg::GridLayout, pvc::AbstractFieldConjunctions,clusteridx::Vector{CartesianIndex{2}};kwargs...)
     plot_response_fields!(lg, pvc.spatial_fields, pvc.view_fields;clusteridx=clusteridx, kwargs...)
 end
+
+function plot_joint_maps(vidx::AbstractVector{<:Integer}, pidx::AbstractVector{<:Integer};nrefinements=(p=3,g=2),_plot_theme=plot_theme)
+    m_floor = Meshes.Shadow("xy")(floor_topology3(;nrefinements=nrefinements.p))
+    mm = get_maze_mesh(;nrefinements=nrefinements.g)
+
+    with_theme(_plot_theme) do
+        fig = Figure()
+        ax = Axis(fig[1,1], aspect=1)
+        hidedecorations!(ax)
+        hidespines!(ax)
+        viz!(ax, m_floor;color=:lightgray)
+        plot_pillars!(ax)
+        plotpoints!(ax, pidx, m_floor;color=:red)
+        lscene = LScene(fig[1,2], show_axis=false)
+        plotmesh!(lscene, mm; showsegments=true, segmentcolor=:lightgray, hide_ceiling=true, indicate_north=false, color=fill(NaN, nelements(mm)))
+        plot_pillars!(lscene)
+        plotpoints!(lscene, vidx,mm;color=:red)
+        colsize!(fig.layout, 1, Aspect(1,1))
+        fig
+    end
+end
