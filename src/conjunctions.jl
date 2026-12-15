@@ -1109,6 +1109,9 @@ function find_jointly_connected_regions(jm::JointMap;do_smooth=false, α=0.1, ni
     end
     qidx = collect(1:length(fidx))
     seeds = Tuple{Int64, Int64}[]
+    loc_vertices = Vector{Int64}[]
+    gaze_vertices = Vector{Int64}[]
+
     while true
         sidx = argmax(score[qidx])
         if score[qidx[sidx]] <= 0
@@ -1125,12 +1128,18 @@ function find_jointly_connected_regions(jm::JointMap;do_smooth=false, α=0.1, ni
         if isempty(qidx)
             break
         end
+        push!(loc_vertices, results.candidates[1].loc_vertices)
+        push!(gaze_vertices, results.candidates[1].gaze_vertices)
         if debug
             println("Remaining: $(length(qidx))")
         end
     end
-    # run again, with the seeds from above
-    results = joint_spike_region_scan(weight, occupancy, A_loc, A_gaze, seeds;null=null)
+    if second_phase
+        # run again, with the seeds from above
+        results = joint_spike_region_scan(weight, occupancy, A_loc, A_gaze, seeds;null=null)
+        loc_vertices = [candidate.loc_vertices for candidate in results.candidates]
+        gaze_vertices = [candidate.gaze_vertices for candidate in results.candidates]
+    end
 
     # apply to held out data
     # we need to fit a new null here
@@ -1146,10 +1155,10 @@ function find_jointly_connected_regions(jm::JointMap;do_smooth=false, α=0.1, ni
     weight,occupancy = permutedims.((weight, occupancy))
     null = _fit_no_conjunction(weight, occupancy)
     held_out_score = zeros(length(results.candidates))
-    for (ii,candidate) in enumerate(results.candidates)
-        held_out_score[ii] = first(_joint_scan_score(null.S, null.μ, candidate.loc_vertices, candidate.gaze_vertices)) 
+    for (ii,(_loc_vertices, _gaze_vertices)) in enumerate(zip(loc_vertices, gaze_vertices))
+        held_out_score[ii] = first(_joint_scan_score(null.S, null.μ, _loc_vertices, _gaze_vertices)) 
     end
-    results, held_out_score
+    loc_vertices, gaze_vertices, held_out_score
 end
 
 function run_joint_surrogates(qdata, rpdata, jocc, spms, vms, jocc_filtered;nruns=100)
@@ -1160,11 +1169,11 @@ function run_joint_surrogates(qdata, rpdata, jocc, spms, vms, jocc_filtered;nrun
     while i <= nruns
         try
             jm_surrogate = Hippocampus.simulate_joint_map(qdata, rpdata, jocc, spms, vms;jocc_filtered=jocc_filtered)
-            results, held_out_score =  find_jointly_connected_regions(jm_surrogate;do_smooth=true,debug=false) 
+            loc_vertices, gaze_vertices, held_out_score =  find_jointly_connected_regions(jm_surrogate;do_smooth=true,debug=false) 
             #if !isempty(loc_regions)
-            for (score,candidate) in zip(held_out_score,results.candidates)
-                max_size_gaze[i] = max(max_size_gaze[i], length(candidate.gaze_vertices))
-                max_size_loc[i] = max(max_size_loc[i], length(candidate.loc_vertices))
+            for (score,_loc_vertices, _gaze_vertices) in zip(held_out_score,loc_vertices, gaze_vertices)
+                max_size_gaze[i] = max(max_size_gaze[i], length(_gaze_vertices))
+                max_size_loc[i] = max(max_size_loc[i], length(_loc_vertices))
                 max_score[i] = max(max_score[i], score)
             end
             #end
