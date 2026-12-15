@@ -1711,10 +1711,23 @@ function plot_response_fields!(lg::GridLayout, pvc::AbstractFieldConjunctions,cl
     plot_response_fields!(lg, pvc.spatial_fields, pvc.view_fields;clusteridx=clusteridx, kwargs...)
 end
 
-function plot_joint_maps(vidx::AbstractVector{<:Integer}, pidx::AbstractVector{<:Integer};nrefinements=(p=3,g=2),_plot_theme=plot_theme)
+
+function plot_joint_maps!(ax::Axis, lscene::LScene, vidx::AbstractVector{<:Integer}, pidx::AbstractVector{<:Integer};nrefinements=(p=3,g=2),_plot_theme=plot_theme, kwargs...)
     m_floor = Meshes.Shadow("xy")(floor_topology3(;nrefinements=nrefinements.p))
     mm = get_maze_mesh(;nrefinements=nrefinements.g)
+    color = get(kwargs, :color, :red)
+    plotpoints!(ax, pidx, m_floor;color=color)
+    plotpoints!(lscene, vidx,mm;color=color)
+end
 
+function plot_joint_maps(vidx::AbstractVector{<:Integer}, pidx::AbstractVector{<:Integer};kwargs...)
+    plot_joint_maps([vidx],[pidx];kwargs...)
+end
+
+function plot_joint_maps(vidx::AbstractVector{<:AbstractVector{<:Integer}}, pidx::AbstractVector{<:AbstractVector{<:Integer}};_plot_theme=plot_theme, kwargs...)
+    nrefinements = get(kwargs, :nrefinements, (p=3,g=2))
+    m_floor = Meshes.Shadow("xy")(floor_topology3(;nrefinements=nrefinements.p))
+    mm = get_maze_mesh(;nrefinements=nrefinements.g)
     with_theme(_plot_theme) do
         fig = Figure()
         ax = Axis(fig[1,1], aspect=1)
@@ -1722,11 +1735,13 @@ function plot_joint_maps(vidx::AbstractVector{<:Integer}, pidx::AbstractVector{<
         hidespines!(ax)
         viz!(ax, m_floor;color=:lightgray)
         plot_pillars!(ax)
-        plotpoints!(ax, pidx, m_floor;color=:red)
         lscene = LScene(fig[1,2], show_axis=false)
         plotmesh!(lscene, mm; showsegments=true, segmentcolor=:lightgray, hide_ceiling=true, indicate_north=false, color=fill(NaN, nelements(mm)))
         plot_pillars!(lscene)
-        plotpoints!(lscene, vidx,mm;color=:red)
+        colors = to_colormap(:tab20)
+        for (ii,(_vidx, _pidx)) in enumerate(zip(vidx, pidx))
+            plot_joint_maps!(ax, lscene, _vidx, _pidx;color=colors[mod1(ii, 20)], kwargs...)
+        end
         colsize!(fig.layout, 1, Aspect(1,1))
         fig
     end
