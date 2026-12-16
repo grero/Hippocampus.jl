@@ -1198,8 +1198,8 @@ function find_jointly_connected_regions(;do_smooth=false, α=0.1, niter_view=25,
         vm = ViewMapNew(jm,mm)
         vms = SmoothedMap(vm;method=:laplace, α=0.1, niter=niter_view)
         spms = SmoothedMap(spm;method=:laplace, α=0.1, niter=niter_place)
-        loc_vertices, gaze_vertices, held_out_score =  Hippocampus.find_jointly_connected_regions(jm;do_smooth=do_smooth, niter_view=niter_view, niter_place=niter_place)  
-        max_size_loc, max_size_gaze, max_score = Hippocampus.run_joint_surrogates(qdata, rpdata, jocc, spms, vms,jocc_filtered;nruns=nruns)
+        loc_vertices, gaze_vertices, held_out_score =  Hippocampus.find_jointly_connected_regions(jm;do_smooth=do_smooth, niter_view=niter_view, niter_place=niter_place,second_phase=second_phase)  
+        max_size_loc, max_size_gaze, max_score = Hippocampus.run_joint_surrogates(qdata, rpdata, jocc, spms, vms,jocc_filtered;nruns=nruns, second_phase=second_phase)
         mdata = Dict("loc_vertices"=>loc_vertices,
                       "gaze_vertices"=>gaze_vertices,
                       "held_out_score"=>held_out_score,
@@ -1213,7 +1213,7 @@ function find_jointly_connected_regions(;do_smooth=false, α=0.1, niter_view=25,
     max_size_loc=max_size_loc, max_size_gaze=max_size_gaze, max_score=max_score)
 end
 
-function run_joint_surrogates(qdata, rpdata, jocc, spms, vms, jocc_filtered;nruns=100)
+function run_joint_surrogates(qdata, rpdata, jocc, spms, vms, jocc_filtered;nruns=100,second_phase=true)
     max_size_gaze = fill(0, nruns)
     max_size_loc = fill(0, nruns)
     max_score = fill(0.0, nruns)
@@ -1221,7 +1221,7 @@ function run_joint_surrogates(qdata, rpdata, jocc, spms, vms, jocc_filtered;nrun
     while i <= nruns
         try
             jm_surrogate = Hippocampus.simulate_joint_map(qdata, rpdata, jocc, spms, vms;jocc_filtered=jocc_filtered)
-            loc_vertices, gaze_vertices, held_out_score =  find_jointly_connected_regions(jm_surrogate;do_smooth=true,debug=false) 
+            loc_vertices, gaze_vertices, held_out_score =  find_jointly_connected_regions(jm_surrogate;do_smooth=true,debug=false,second_phase=second_phase) 
             #if !isempty(loc_regions)
             for (score,_loc_vertices, _gaze_vertices) in zip(held_out_score,loc_vertices, gaze_vertices)
                 max_size_gaze[i] = max(max_size_gaze[i], length(_gaze_vertices))
