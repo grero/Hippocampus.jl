@@ -1085,7 +1085,7 @@ function get_joint_vs_independent_information_default()
 end
 
 
-function find_jointly_connected_regions(jm::JointMap;do_smooth=false, α=0.1, niter_view=25, niter_place=50)
+function find_jointly_connected_regions(jm::JointMap;do_smooth=false, α=0.1, niter_view=25, niter_place=50, debug=true, second_phase=true)
     m_floor = Meshes.Shadow("xy")(floor_topology3(;nrefinements=jm.dims[2]))
     mm = get_maze_mesh(;nrefinements=jm.dims[1])
     # get adjacency matrices
