@@ -1218,9 +1218,10 @@ function run_joint_surrogates(qdata, rpdata, jocc, spms, vms, jocc_filtered;nrun
     max_size_loc = fill(0, nruns)
     max_score = fill(0.0, nruns)
     i = 1
+    prog = Progress(nruns)
     while i <= nruns
         try
-            jm_surrogate = Hippocampus.simulate_joint_map(qdata, rpdata, jocc, spms, vms;jocc_filtered=jocc_filtered)
+            jm_surrogate = simulate_joint_map(qdata, rpdata, jocc, spms, vms;jocc_filtered=jocc_filtered,prog_offset=1)
             loc_vertices, gaze_vertices, held_out_score =  find_jointly_connected_regions(jm_surrogate;do_smooth=true,debug=false,second_phase=second_phase) 
             #if !isempty(loc_regions)
             for (score,_loc_vertices, _gaze_vertices) in zip(held_out_score,loc_vertices, gaze_vertices)
@@ -1231,6 +1232,7 @@ function run_joint_surrogates(qdata, rpdata, jocc, spms, vms, jocc_filtered;nrun
             #end
         catch ee
         else
+            next!(prog)
             i += 1
         end
     end
