@@ -805,9 +805,9 @@ function plotmap(objs::Vector{T};kwargs...) where T <: Any
     lg = GridLayout(fig[2,1])
     prev_button = Button(lg[1,1], label="Prev", tellwidth=false, halign=:right)
     tb = Textbox(lg[1,2], placeholder="Index", validator = box_validator, tellwidth=false, halign=:right)
-    Label(lg[1,3], "/$(length(objs))", halign=:left, tellwidth=false)
+    ll = Label(lg[1,3], "/$(length(objs))", halign=:left, tellwidth=false)
     next_button = Button(lg[1,4], label="Next", tellwidth=false, halign=:left)
-
+    save_button = Button(lg[1,5], label="Save", tellwidth=false, halign=:left)
     on(tb.stored_string) do s
         _cellidx = parse(Int64, s)
         if _cellidx != cellidx[]
@@ -822,6 +822,18 @@ function plotmap(objs::Vector{T};kwargs...) where T <: Any
     end
     on(next_button.clicks) do n
         cellidx[] = min(length(objs), cellidx[]+1)
+    end
+    on(save_button.clicks) do n
+        # hide widgets
+        for obj in [prev_button, tb, ll, next_button, save_button]
+            obj.blockscene.visible[] = false
+        end
+        screen = display(fig)
+        save("snapshot_$(cellidx[]).png", Makie.colorbuffer(screen))
+        # restore
+        for obj in [prev_button, tb, ll, next_button, save_button]
+            obj.blockscene.visible[] =  true
+        end
     end
     Hippocampus.plotmap!(GridLayout(fig[1,1]), spm;kwargs...)
     cellidx[] = 1
