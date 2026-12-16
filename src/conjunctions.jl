@@ -1154,7 +1154,7 @@ function find_jointly_connected_regions(jm::JointMap;do_smooth=false, α=0.1, ni
     end
     weight,occupancy = permutedims.((weight, occupancy))
     null = _fit_no_conjunction(weight, occupancy)
-    held_out_score = zeros(length(results.candidates))
+    held_out_score = zeros(length(loc_vertices))
     for (ii,(_loc_vertices, _gaze_vertices)) in enumerate(zip(loc_vertices, gaze_vertices))
         held_out_score[ii] = first(_joint_scan_score(null.S, null.μ, _loc_vertices, _gaze_vertices)) 
     end
