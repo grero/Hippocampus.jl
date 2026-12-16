@@ -1161,6 +1161,58 @@ function find_jointly_connected_regions(jm::JointMap;do_smooth=false, α=0.1, ni
     loc_vertices, gaze_vertices, held_out_score
 end
 
+function find_jointly_connected_regions(;do_smooth=false, α=0.1, niter_view=25, niter_place=50, debug=true, second_phase=true, nruns=500, kwargs...)
+    fname = "joint_connected_regions.jld2"
+    h = process_kwargs(JointMap;kwargs...)
+    h = CRC32c.crc32c(string(:do_smooth=>do_smooth),h)
+    h = CRC32c.crc32c(string(:niter_view=>niter_view),h)
+    h = CRC32c.crc32c(string(:niter_place=>niter_place),h)
+    h = CRC32c.crc32c(string(:second_phase=>second_phase),h)
+    h = CRC32c.crc32c(string(:nruns=>nruns),h)
+
+    if h > 0
+        hs = string(h,base=16)
+        fname = replace(fname, ".jld2"=>"_$(hs).jld2")
+    end
+    if isfile(fname)
+        mdata = JLD2.load(fname)
+        loc_vertices = mdata["loc_vertices"]
+        gaze_vertices = get(mdata, "gaze_vertices", get(mdata, "gaze_veritces", Int64[]))
+        held_out_score = mdata["held_out_score"]
+        max_score = mdata["max_score"]
+        max_size_loc = mdata["max_size_loc"]
+        max_size_gaze = mdata["max_size_gaze"]
+    else
+        qdata, rpdata, jocc, jocc_filtered = cd(DPHT.process_level("session")) do
+            qdata = UnityRaytraceData(raytrace_fname="unityfile_eyelink_new.csv")
+            rpdata = RippleData()
+            jocc = JointOccupancy(;kwargs...)
+            jocc_filtered = JointFilteredOccupancy(jocc, qdata;kwargs...)
+            qdata, rpdata, jocc, jocc_filtered
+        end
+        nrefinements = get(kwargs, :nrefinements, (p=3,g=2))
+        m_floor = Meshes.Shadow("xy")(floor_topology3(;nrefinements=nrefinements.p))
+        mm = get_maze_mesh(;nrefinements=nrefinements.g)
+        jm = JointMap(;kwargs...)
+        spm = SpatialMapNew(jm, m_floor)
+        vm = ViewMapNew(jm,mm)
+        vms = SmoothedMap(vm;method=:laplace, α=0.1, niter=niter_view)
+        spms = SmoothedMap(spm;method=:laplace, α=0.1, niter=niter_place)
+        loc_vertices, gaze_vertices, held_out_score =  Hippocampus.find_jointly_connected_regions(jm;do_smooth=do_smooth, niter_view=niter_view, niter_place=niter_place)  
+        max_size_loc, max_size_gaze, max_score = Hippocampus.run_joint_surrogates(qdata, rpdata, jocc, spms, vms,jocc_filtered;nruns=nruns)
+        mdata = Dict("loc_vertices"=>loc_vertices,
+                      "gaze_vertices"=>gaze_vertices,
+                      "held_out_score"=>held_out_score,
+                      "max_size_loc"=>max_size_loc,
+                      "max_size_gaze"=>max_size_gaze,
+                      "max_score"=>max_score)
+        tag!(mdata)
+        JLD2.save(fname, mdata)
+    end
+    (loc_vertices=loc_vertices, gaze_vertices=gaze_vertices, held_out_score=held_out_score,
+    max_size_loc=max_size_loc, max_size_gaze=max_size_gaze, max_score=max_score)
+end
+
 function run_joint_surrogates(qdata, rpdata, jocc, spms, vms, jocc_filtered;nruns=100)
     max_size_gaze = fill(0, nruns)
     max_size_loc = fill(0, nruns)
