@@ -1161,7 +1161,7 @@ function find_jointly_connected_regions(jm::JointMap;do_smooth=false, α=0.1, ni
     loc_vertices, gaze_vertices, held_out_score
 end
 
-function find_jointly_connected_regions(;do_smooth=false, α=0.1, niter_view=25, niter_place=50, debug=true, second_phase=true, nruns=500, kwargs...)
+function find_jointly_connected_regions(;do_smooth=true, α=0.1, niter_view=25, niter_place=50, debug=true, second_phase=true, nruns=500, kwargs...)
     fname = "joint_connected_regions.jld2"
     h = process_kwargs(JointMap;kwargs...)
     h = CRC32c.crc32c(string(:do_smooth=>do_smooth),h)
