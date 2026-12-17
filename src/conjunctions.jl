@@ -1161,7 +1161,7 @@ function find_jointly_connected_regions(jm::JointMap;do_smooth=false, α=0.1, ni
     loc_vertices, gaze_vertices, held_out_score
 end
 
-function find_jointly_connected_regions(;do_smooth=true, α=0.1, niter_view=25, niter_place=50, debug=true, second_phase=true, nruns=500, kwargs...)
+function find_jointly_connected_regions(;do_smooth=true, α=0.1, niter_view=25, niter_place=50, debug=false, second_phase=true, nruns=500, kwargs...)
     fname = "joint_connected_regions.jld2"
     h = process_kwargs(JointMap;kwargs...)
     h = CRC32c.crc32c(string(:do_smooth=>do_smooth),h)
@@ -1198,7 +1198,7 @@ function find_jointly_connected_regions(;do_smooth=true, α=0.1, niter_view=25, 
         vm = ViewMapNew(jm,mm)
         vms = SmoothedMap(vm;method=:laplace, α=0.1, niter=niter_view)
         spms = SmoothedMap(spm;method=:laplace, α=0.1, niter=niter_place)
-        loc_vertices, gaze_vertices, held_out_score =  Hippocampus.find_jointly_connected_regions(jm;do_smooth=do_smooth, niter_view=niter_view, niter_place=niter_place,second_phase=second_phase)  
+        loc_vertices, gaze_vertices, held_out_score =  Hippocampus.find_jointly_connected_regions(jm;do_smooth=do_smooth, niter_view=niter_view, niter_place=niter_place,second_phase=second_phase, debug=debug)  
         max_size_loc, max_size_gaze, max_score = Hippocampus.run_joint_surrogates(qdata, rpdata, jocc, spms, vms,jocc_filtered;nruns=nruns, second_phase=second_phase)
         mdata = Dict("loc_vertices"=>loc_vertices,
                       "gaze_vertices"=>gaze_vertices,
