@@ -3162,6 +3162,18 @@ function get_view_occupancy_map(jocc::JointOccupancy)
     get_view_occupancy_map(jocc, mm)
 end
 
+function get_occupancy_map(jocc::JointOccupancy;nrefinements=(p=3,g=2))
+    mm = Hippocampus.get_maze_mesh(;nrefinements=nrefinements.g)
+    m_floor = Shadow("xy")(floor_topology3(;nrefinements=nrefinements.p))
+    X = zeros((nelements(mm)), nelements(m_floor))
+    for (idx,w) in jocc.weight
+        vidx = getindex(idx,1)
+        pidx = getindex(idx,2)
+        X[vidx,pidx] += w
+    end
+    X
+end
+
 function get_view_occupancy_map(jocc::JointOccupancy,mm::Domain)
     X = zeros(nelements(mm))
     for (idx,w) in jocc.weight
