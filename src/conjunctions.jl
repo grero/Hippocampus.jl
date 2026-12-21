@@ -1244,12 +1244,10 @@ function test_case(place_seed::Integer, view_seed::Integer;λ0=5.0, interaction_
     mm = get_maze_mesh(;nrefinements=2)
     Lm = get_normalize_laplacian(mm)
 
-    place_field = grow_region(place_seed, adjacencymatrix(m_floor), 7)
     λ_place = fill(0.0, nelements(m_floor))
     λ_place[place_seed] = λ0 
     λ_place_s = laplace_smoothing(λ_place, Lf, 0.1;niter=50)
 
-    view_field = grow_region(view_seed, adjacencymatrix(mm), 9)
     λ_view = fill(0.0, nelements(mm))
     λ_view[view_seed]  = λ0 
     λ_view_s = laplace_smoothing(λ_view, Lm, 0.1;niter=25)
