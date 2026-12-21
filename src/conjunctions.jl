@@ -1213,15 +1213,15 @@ function find_jointly_connected_regions(;do_smooth=true, α=0.1, niter_view=25, 
     max_size_loc=max_size_loc, max_size_gaze=max_size_gaze, max_score=max_score)
 end
 
-function run_joint_surrogates(qdata, rpdata, jocc, spms, vms, jocc_filtered;nruns=100,second_phase=true, do_smooth=true)
+function run_joint_surrogates(qdata, rpdata, jocc, spms, vms, jocc_filtered;nruns=100,second_phase=true, do_smooth=true, prog_offset=0)
     max_size_gaze = fill(0, nruns)
     max_size_loc = fill(0, nruns)
     max_score = fill(0.0, nruns)
     i = 1
-    prog = Progress(nruns)
+    prog = Progress(nruns;offset=prog_offset)
     while i <= nruns
         try
-            jm_surrogate = simulate_joint_map(qdata, rpdata, jocc, spms, vms;jocc_filtered=jocc_filtered,prog_offset=1)
+            jm_surrogate = simulate_joint_map(qdata, rpdata, jocc, spms, vms;jocc_filtered=jocc_filtered,prog_offset=prog_offset+1)
             loc_vertices, gaze_vertices, held_out_score =  find_jointly_connected_regions(jm_surrogate;do_smooth=do_smooth,debug=false,second_phase=second_phase) 
             for (score,_loc_vertices, _gaze_vertices) in zip(held_out_score,loc_vertices, gaze_vertices)
                 max_size_gaze[i] = max(max_size_gaze[i], length(_gaze_vertices))
@@ -1273,7 +1273,7 @@ function test_case(;kwargs...)
     test_case(qdata, rpdata, jocc;kwargs...)
 end
 
-function test_case(qdata, rpdata, jocc;min_occupancy=1.0, λ0=5.0, interaction_type=:non_linear, min_dist=11.0,nruns=100, niter_view=25, niter_place=50, do_smooth=true, kwargs...)
+function test_case(qdata, rpdata, jocc;min_occupancy=1.0, λ0=5.0, interaction_type=:non_linear, min_dist=11.0,nruns=100, niter_view=25, niter_place=50, do_smooth=true, prog_offset=0, kwargs...)
     jocc_filtered = JointFilteredOccupancy(jocc, qdata;kwargs...)
 
     nrefinements=get(kwargs, :nrefinements, (p=3,g=2))
