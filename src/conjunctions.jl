@@ -1238,6 +1238,79 @@ function run_joint_surrogates(qdata, rpdata, jocc, spms, vms, jocc_filtered;nrun
     max_size_loc, max_size_gaze, max_score
 end
 
+function test_case(place_seed::Integer, view_seed::Integer;λ0=5.0)
+    m_floor = Meshes.Shadow("xy")(floor_topology3(;nrefinements=3))
+    Lf = get_normalize_laplacian(m_floor)
+    mm = get_maze_mesh(;nrefinements=2)
+    Lm = get_normalize_laplacian(mm)
+
+    place_field = grow_region(place_seed, adjacencymatrix(m_floor), 7)
+    λ_place = fill(0.0, nelements(m_floor))
+    λ_place[place_seed] = λ0 
+    λ_place_s = laplace_smoothing(λ_place, Lf, 0.1;niter=50)
+
+    view_field = grow_region(view_seed, adjacencymatrix(mm), 9)
+    λ_view = fill(0.0, nelements(mm))
+    λ_view[view_seed]  = λ0 
+    λ_view_s = laplace_smoothing(λ_view, Lm, 0.1;niter=25)
+
+    # create a joint rate map
+    λ = permutedims(exp.(λ_view_s.*λ_place_s'))
+    @show size(λ)
+    # scale
+    λ = 0.1 .+ 9.9*(λ .- minimum(λ))./(maximum(λ)-minimum(λ))
+end
+
+"""
+Create a conjunction test case for the current sesiosn directory by findin
+combinations of place and view occupancy that are far apart
+"""
+function test_case(;kwargs...)
+    qdata = UnityRaytraceData(raytrace_fname="unityfile_eyelink_new.csv") 
+    rpdata = RippleData()
+    jocc = JointOccupancy(;kwargs...)
+    test_case(qdata, rpdata, jocc;kwargs...)
+end
+
+function test_case(qdata, rpdata, jocc;min_occupancy=1.0, λ0=5.0, min_dist=11.0,nruns=100, niter_view=25, niter_place=50, do_smooth=true, kwargs...)
+    jocc_filtered = JointFilteredOccupancy(jocc, qdata;kwargs...)
+
+    nrefinements=get(kwargs, :nrefinements, (p=3,g=2))
+    occupancy = get_occupancy_map(jocc;nrefinements=nrefinements)
+    idx = findall(occupancy .> min_occupancy)
+    # find non-trivial occupancies
+    mm = get_maze_mesh(;nrefinements=nrefinements.g)
+    m_floor = floor_topology3(;nrefinements=nrefinements.p)
+    D = [norm(centroid(mm[i]) - centroid(m_floor[j])) for i in 1:nelements(mm), j in 1:nelements(m_floor)]
+    midx = argmax(D[idx])
+    if Meshes.ustrip(D[idx[midx]]) < min_dist
+        error("Minimum distance not fulfilled")
+    end
+    place_seed = getindex(idx[midx],2)
+    view_seed = getindex(idx[midx],1)
+
+    λ = test_case(place_seed, view_seed;λ0=λ0)
+    # wrap
+    Λ = DirectPlaceViewRateMap(λ)
+
+    # generate a joint surrogate map
+    jm_surrogate = simulate_joint_map(qdata, rpdata, jocc, Λ ;jocc_filtered=jocc_filtered)
+
+    # run joint region finding algorithm
+    loc_vertices, gaze_vertices, held_out_score = find_jointly_connected_regions(jm_surrogate;do_smooth=do_smooth, second_phase=false, debug=false)
+
+    # create surrogates from the marginals
+    vm = ViewMapNew(jm_surrogate,mm)
+    vms = SmoothedMap(vm;method=:laplace, α=0.1, niter=niter_view)
+    spm = SpatialMapNew(jm_surrogate, Shadow("xy")(m_floor))
+    spms = SmoothedMap(spm;method=:laplace, α=0.1, niter=niter_place)
+    max_size_loc, max_size_gaze, max_score = run_joint_surrogates(qdata, rpdata, jocc, spms, vms,jocc_filtered;do_smooth=do_smooth,nruns=nruns, second_phase=false)
+
+    (jm=jm_surrogate, Λ=Λ, loc_vertices=loc_vertices, gaze_vertices=gaze_vertices, held_out_score=held_out_score,
+     max_size_loc=max_size_loc, max_size_gaze=max_size_gaze, max_score=max_score, true_conjunction=(view_seed, place_seed))
+end
+
+
 ## plots
 function plot_conjunction_old(pvc::PlaceViewConjunction,idx=1;smooth=true,smoothing_method=:laplace, α=0.1, niter=100)
 
