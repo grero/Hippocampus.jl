@@ -1297,7 +1297,7 @@ function test_case(qdata, rpdata, jocc;min_occupancy=1.0, λ0=5.0, interaction_t
     Λ = DirectPlaceViewRateMap(λ)
 
     # generate a joint surrogate map
-    jm_surrogate = simulate_joint_map(qdata, rpdata, jocc, Λ ;jocc_filtered=jocc_filtered)
+    jm_surrogate = simulate_joint_map(qdata, rpdata, jocc, Λ ;jocc_filtered=jocc_filtered, prog_offset=prog_offset)
 
     # run joint region finding algorithm
     loc_vertices, gaze_vertices, held_out_score = find_jointly_connected_regions(jm_surrogate;do_smooth=do_smooth, second_phase=false, debug=false)
@@ -1307,7 +1307,7 @@ function test_case(qdata, rpdata, jocc;min_occupancy=1.0, λ0=5.0, interaction_t
     vms = SmoothedMap(vm;method=:laplace, α=0.1, niter=niter_view)
     spm = SpatialMapNew(jm_surrogate, Shadow("xy")(m_floor))
     spms = SmoothedMap(spm;method=:laplace, α=0.1, niter=niter_place)
-    max_size_loc, max_size_gaze, max_score = run_joint_surrogates(qdata, rpdata, jocc, spms, vms,jocc_filtered;do_smooth=do_smooth,nruns=nruns, second_phase=false)
+    max_size_loc, max_size_gaze, max_score = run_joint_surrogates(qdata, rpdata, jocc, spms, vms,jocc_filtered;do_smooth=do_smooth,nruns=nruns, second_phase=false,prog_offset=prog_offset)
 
     (jm=jm_surrogate, Λ=Λ, loc_vertices=loc_vertices, gaze_vertices=gaze_vertices, held_out_score=held_out_score,
      max_size_loc=max_size_loc, max_size_gaze=max_size_gaze, max_score=max_score, true_conjunction=(view_seed, place_seed))
