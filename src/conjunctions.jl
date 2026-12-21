@@ -1313,6 +1313,22 @@ function test_case(qdata, rpdata, jocc;min_occupancy=1.0, λ0=5.0, interaction_t
      max_size_loc=max_size_loc, max_size_gaze=max_size_gaze, max_score=max_score, true_conjunction=(view_seed, place_seed))
 end
 
+function aggregate_test_case(qdata, rpdata, jocc;nfolds=50,kwargs...)
+    nsig = zeros(nfolds)
+    noverlap = zeros(nfolds)
+    prog = Progress(nfolds)
+    for ii in 1:nfolds
+        results = test_case(qdata, rpdata,jocc;prog_offset=1, kwargs...)
+        midx = findall(results.held_out_score .> percentile(results.max_score, 95))
+        #how many contain the original seeds
+        view_seed, place_seed = results.true_conjunction
+        noverlap[ii] = sum([(view_seed in results.gaze_vertices[k])&&(place_seed in results.loc_vertices[k]) for k in midx]) 
+        nsig = length(midx)
+        next!(prog)
+    end
+    nsig, noverlap
+end
+
 
 ## plots
 function plot_conjunction_old(pvc::PlaceViewConjunction,idx=1;smooth=true,smoothing_method=:laplace, α=0.1, niter=100)
