@@ -1238,7 +1238,7 @@ function run_joint_surrogates(qdata, rpdata, jocc, spms, vms, jocc_filtered;nrun
     max_size_loc, max_size_gaze, max_score
 end
 
-function test_case(place_seed::Integer, view_seed::Integer;λ0=5.0)
+function test_case(place_seed::Integer, view_seed::Integer;λ0=5.0, interaction_type=:non_linear)
     m_floor = Meshes.Shadow("xy")(floor_topology3(;nrefinements=3))
     Lf = get_normalize_laplacian(m_floor)
     mm = get_maze_mesh(;nrefinements=2)
@@ -1255,8 +1255,11 @@ function test_case(place_seed::Integer, view_seed::Integer;λ0=5.0)
     λ_view_s = laplace_smoothing(λ_view, Lm, 0.1;niter=25)
 
     # create a joint rate map
-    λ = permutedims(exp.(λ_view_s.*λ_place_s'))
-    @show size(λ)
+    if interaction_type == :non_linear
+        λ = permutedims(exp.(λ_view_s.*λ_place_s'))
+    else
+        λ = permutedims(λ_view_s.*λ_place_s')
+    end
     # scale
     λ = 0.1 .+ 9.9*(λ .- minimum(λ))./(maximum(λ)-minimum(λ))
 end
@@ -1272,7 +1275,7 @@ function test_case(;kwargs...)
     test_case(qdata, rpdata, jocc;kwargs...)
 end
 
-function test_case(qdata, rpdata, jocc;min_occupancy=1.0, λ0=5.0, min_dist=11.0,nruns=100, niter_view=25, niter_place=50, do_smooth=true, kwargs...)
+function test_case(qdata, rpdata, jocc;min_occupancy=1.0, λ0=5.0, interaction_type=:non_linear, min_dist=11.0,nruns=100, niter_view=25, niter_place=50, do_smooth=true, kwargs...)
     jocc_filtered = JointFilteredOccupancy(jocc, qdata;kwargs...)
 
     nrefinements=get(kwargs, :nrefinements, (p=3,g=2))
@@ -1289,7 +1292,7 @@ function test_case(qdata, rpdata, jocc;min_occupancy=1.0, λ0=5.0, min_dist=11.0
     place_seed = getindex(idx[midx],2)
     view_seed = getindex(idx[midx],1)
 
-    λ = test_case(place_seed, view_seed;λ0=λ0)
+    λ = test_case(place_seed, view_seed;λ0=λ0,interaction_type=interaction_type)
     # wrap
     Λ = DirectPlaceViewRateMap(λ)
 
