@@ -22,6 +22,19 @@ struct ViewRateMap{T<:Number} <: AbstractRateMap{T}
     occupancy::Vector{T}
 end
 
+struct DirectRateMap{T<:Number, N} <: AbstractMap
+    λ::Array{T,N}
+end
+
+get_rate_map(dm::DirectRateMap{<:Real, <:Any}) = dm.λ
+
+struct DirectPlaceViewRateMap{T<:Number} <: AbstractMap
+    λ::Matrix{T}
+end
+
+get_rate_map(dm::DirectPlaceViewRateMap{<:Real}) = dm.λ
+Base.getindex(idx::CartesianIndex, ::Type{<:DirectPlaceViewRateMap{<:Real}}) = CartesianIndex(getindex(idx,1), getindex(idx,2))
+
 Base.zeros(::Type{T}, dim::Integer) where T <: ViewRateMap{T2} where T2 <: Number = ViewRateMap{T2}(zeros(T2,dim), zeros(T2,dim))
 
 get_weight(mm::AbstractMap) = mm.weight
